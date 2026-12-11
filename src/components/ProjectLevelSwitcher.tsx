@@ -1,4 +1,5 @@
 import { useId, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import type { ProjectLevel } from "@/data/projects/types";
 import { SectionRenderer } from "./project-sections";
@@ -6,10 +7,11 @@ import { SectionRenderer } from "./project-sections";
 interface ProjectLevelSwitcherProps {
   projectId: string;
   levels: ProjectLevel[];
+  renderAfterLevels?: (activeLevel: ProjectLevel) => ReactNode;
 }
 
 // The cover and navigation remain in ProjectModal, outside the moving panel.
-const ProjectLevelSwitcher = ({ projectId, levels }: ProjectLevelSwitcherProps) => {
+const ProjectLevelSwitcher = ({ projectId, levels, renderAfterLevels }: ProjectLevelSwitcherProps) => {
   const [selection, setSelection] = useState({ index: 0, direction: 0 });
   const contentRef = useRef<HTMLDivElement>(null);
   const panelId = useId();
@@ -64,6 +66,8 @@ const ProjectLevelSwitcher = ({ projectId, levels }: ProjectLevelSwitcherProps) 
           ))}
         </motion.div>
       </div>
+      {/* Keep shared footer content outside the keyed sliding panel. */}
+      {renderAfterLevels?.(activeLevel)}
     </>
   );
 };
