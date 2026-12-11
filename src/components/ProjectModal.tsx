@@ -143,6 +143,20 @@ const ProjectModal = ({ project, onClose }: ProjectModalProps) => {
                 ))
               )}
 
+              {/* Shared credits stay outside the sliding panel and follow all level-specific sections. */}
+              {project.id === "yokai-tales-fox" && (
+                <section className="mt-12 mb-8" aria-labelledby="yokai-credits">
+                  <div className="bg-primary/60 rounded-md px-4 py-3 mb-6">
+                    <h3 id="yokai-credits" className="font-display text-lg font-semibold text-foreground text-center">
+                      Credits
+                    </h3>
+                  </div>
+                  <p className="font-body text-muted-foreground leading-relaxed text-center">
+                    <strong className="font-semibold text-primary">Yokai Tales: Fox</strong> was developed by <strong className="font-semibold text-primary">Silkroad Studios</strong>. I contributed to the project as a <strong className="font-semibold text-primary">Level Designer Intern</strong>, working alongside the development team.
+                  </p>
+                </section>
+              )}
+
               <div className="pt-6"></div>
             </div>
 
