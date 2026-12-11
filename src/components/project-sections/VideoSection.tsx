@@ -1,7 +1,7 @@
 import { useRef, useEffect, useState } from "react";
 import { Play } from "lucide-react";
 import { VideoSection as VideoSectionType } from "@/data/projects/types";
-import { registerVideo, unregisterVideo, getVideoSources } from "@/utils/videoManager";
+import { registerVideo, unregisterVideo } from "@/utils/videoManager";
 
 interface VideoSectionProps {
   section: VideoSectionType;
@@ -86,6 +86,7 @@ const VideoSection = ({ section, projectId }: VideoSectionProps) => {
 
     video.addEventListener("play", handlePlay);
     video.addEventListener("loadeddata", handleLoadedData);
+    if (video.readyState >= 2) setIsLoaded(true);
 
     // Ensure video loads when visible
     if (isVisible && video.readyState === 0) {
@@ -95,6 +96,8 @@ const VideoSection = ({ section, projectId }: VideoSectionProps) => {
     return () => {
       video.removeEventListener("play", handlePlay);
       video.removeEventListener("loadeddata", handleLoadedData);
+      // This effect captures the actual mounted video, including lazy-loaded media.
+      video.pause();
       unregisterVideo(video);
     };
   }, [isVisible, section.autoPlay]);
@@ -166,21 +169,6 @@ const VideoSection = ({ section, projectId }: VideoSectionProps) => {
     return () => document.removeEventListener("visibilitychange", handleVisibilityChange);
   }, [isVisible, isLoaded, section.autoPlay]);
 
-  // Show placeholder if video URL is empty
-  if (!section.videoUrl || section.videoUrl.trim() === "") {
-    return (
-      <div className="mb-8 flex justify-center">
-        <div className="relative rounded-xl overflow-hidden border border-border/50 shadow-xl max-w-4xl w-full aspect-video bg-secondary/20 flex items-center justify-center">
-          <div className="text-center">
-            <p className="font-body text-sm text-muted-foreground">
-              Gameplay / Walkthrough Video (Coming Soon)
-            </p>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   // Track video play/pause state for overlay visibility
   useEffect(() => {
     const video = videoRef.current;
@@ -230,7 +218,22 @@ const VideoSection = ({ section, projectId }: VideoSectionProps) => {
     }
   };
 
-  const sources = getVideoSources(section.videoUrl);
+  // Show placeholder if video URL is empty
+  if (!section.videoUrl || section.videoUrl.trim() === "") {
+    return (
+      <div className="mb-8 flex justify-center">
+        <div className="relative rounded-xl overflow-hidden border border-border/50 shadow-xl max-w-4xl w-full aspect-video bg-secondary/20 flex items-center justify-center">
+          <div className="text-center">
+            <p className="font-body text-sm text-muted-foreground">
+              Gameplay / Walkthrough Video (Coming Soon)
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const videoType = /\.webm(?:[?#]|$)/i.test(section.videoUrl) ? "video/webm" : "video/mp4";
 
   return (
     <div ref={containerRef} className="mb-8 flex justify-center">
@@ -249,8 +252,7 @@ const VideoSection = ({ section, projectId }: VideoSectionProps) => {
               controlsList="nodownload nofullscreen noremoteplayback"
               onClick={handleVideoClick}
             >
-              <source src={sources.webm} type="video/webm" />
-              <source src={sources.mp4} type="video/mp4" />
+              <source src={section.videoUrl} type={videoType} />
             </video>
             
             {/* Play icon overlay - only visible when paused */}
