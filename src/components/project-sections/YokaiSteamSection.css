@@ -1,0 +1,61 @@
+/* Premium Steam CTA, scoped exclusively to Yokai Tales. */
+.yokai-steam-button {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-color: transparent;
+  background:
+    linear-gradient(125deg, #231439 0%, #372054 47%, #20132f 100%) padding-box,
+    linear-gradient(125deg, #a56bf5 0%, #d8b477 26%, #a56bf5 43%, #8750d5 78%, #c5a16c 100%) border-box;
+  box-shadow: 0 0 22px rgba(151, 83, 243, 0.32),
+    0 0 5px rgba(216, 180, 119, 0.15),
+    inset 0 1px 0 rgba(255, 223, 170, 0.12);
+  transition: transform 280ms ease, box-shadow 280ms ease, filter 280ms ease;
+}
+.yokai-steam-button > * {
+  position: relative;
+  z-index: 1;
+}
+.yokai-steam-button::before {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 0;
+  background: linear-gradient(112deg,
+    transparent 25%, rgba(218, 174, 89, 0.07) 42%,
+    rgba(255, 220, 150, 0.25) 50%, rgba(218, 174, 89, 0.07) 58%,
+    transparent 75%);
+  background-size: 250% 100%;
+  background-position: 100% 0;
+  opacity: 0;
+  animation: yokai-steam-gold-sweep 5s ease-in-out infinite;
+}
+@keyframes yokai-steam-gold-sweep {
+  0%, 70% { background-position: 100% 0; opacity: 0; }
+  76% { opacity: 1; }
+  93% { opacity: 1; }
+  100% { background-position: 0% 0; opacity: 0; }
+}
+.yokai-steam-external-icon {
+  transition: transform 280ms ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .yokai-steam-button:hover {
+    transform: translateY(-2px) scale(1.035);
+    filter: brightness(1.10);
+    box-shadow: 0 0 32px rgba(163, 100, 255, 0.50),
+      0 0 10px rgba(216, 180, 119, 0.22),
+      inset 0 1px 0 rgba(255, 223, 170, 0.18);
+  }
+  .yokai-steam-button:hover .yokai-steam-external-icon {
+    transform: translate(2px, -2px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .yokai-steam-button, .yokai-steam-external-icon { transition: none; }
+  .yokai-steam-button::before { animation: none; opacity: 0; }
+  .yokai-steam-button:hover,
+  .yokai-steam-button:hover .yokai-steam-external-icon { transform: none; }
+}
