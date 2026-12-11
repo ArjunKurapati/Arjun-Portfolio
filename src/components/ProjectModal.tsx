@@ -2,6 +2,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useEffect } from "react";
 import ProjectNavigation from "./ProjectNavigation";
 import ProjectLevelSwitcher from "./ProjectLevelSwitcher";
+import YokaiSteamSection from "./project-sections/YokaiSteamSection";
 import { SectionRenderer } from "./project-sections";
 import { Project } from "@/data/projects";
 
@@ -130,6 +131,9 @@ const ProjectModal = ({ project, onClose }: ProjectModalProps) => {
                   <SectionRenderer key={`${project.id}-${index}-${section.type}`} section={section} projectId={project.id} />
                 ))
               )}
+
+              {/* Shared footer: deliberately outside the animated level content. */}
+              {project.id === "yokai-tales-fox" && <YokaiSteamSection />}
 
               <div className="pt-6"></div>
             </div>
