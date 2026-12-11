@@ -1,14 +1,6 @@
-import { Project } from "./types";
+import { Project, ProjectSection } from "./types";
 
-export const yokaiTalesFox: Project = {
-  id: "yokai-tales-fox",
-  title: "Yokai Tales - Fox",
-  description: "",
-  category: "professional",
-  icon: "Gamepad2",
-  thumbnailImage: "/images/yokai-tales-fox.jpg",
-  coverImage: "/images/Silkroad_Fishing_Village_Coverphoto.jpg",
-  sections: [
+const fishingVillageSections: ProjectSection[] = [
   {
     type: "video",
     videoUrl: "/videos/Silkroad_Fishing_Village.mp4",
@@ -88,5 +80,36 @@ export const yokaiTalesFox: Project = {
         "/images/fishing-village-011.jpg",
       ],
     },
+  ];
+
+// Replace these placeholders with approved Challenge Level media and copy.
+const challengeLevelSections: ProjectSection[] = [
+  { type: "video", videoUrl: "", autoPlay: true, loop: true, muted: true },
+  {
+    type: "twoColumn",
+    left: {
+      title: "Project Overview",
+      paragraphs: [{ text: "Challenge Level overview coming soon." }],
+    },
+    right: {
+      title: "Focus Areas",
+      paragraphs: [{ text: "Level design focus areas coming soon." }],
+    },
+  },
+  { type: "screenshotGallery", images: [""] },
+];
+
+export const yokaiTalesFox: Project = {
+  id: "yokai-tales-fox",
+  title: "Yokai Tales - Fox",
+  description: "",
+  category: "professional",
+  icon: "Gamepad2",
+  thumbnailImage: "/images/yokai-tales-fox.jpg",
+  coverImage: "/images/Silkroad_Fishing_Village_Coverphoto.jpg",
+  sections: fishingVillageSections,
+  levels: [
+    { id: "fishing-village", label: "Fishing Village", sections: fishingVillageSections },
+    { id: "challenge-level", label: "Challenge Level", sections: challengeLevelSections },
   ],
 };

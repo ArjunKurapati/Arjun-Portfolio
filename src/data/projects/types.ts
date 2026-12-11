@@ -44,6 +44,7 @@ export interface FocusAreasSection {
 export interface ScreenshotGallerySection {
   type: "screenshotGallery";
   images: string[];
+  fit?: "cover" | "contain";
 }
 
 export interface TextSection {
@@ -231,9 +232,17 @@ export type ProjectSection =
   | LevelExperienceCTASection
   | CustomSection;
 
+// Optional, independently selectable levels within a project.
+export interface ProjectLevel {
+  id: string;
+  label: string;
+  sections: ProjectSection[];
+}
+
 // Complete project with flexible sections
 export interface Project extends ProjectBase {
   sections: ProjectSection[];
+  levels?: ProjectLevel[];
   // Allow any additional custom fields per project
   [key: string]: unknown;
 }

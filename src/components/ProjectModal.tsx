@@ -1,6 +1,7 @@
 import { motion, AnimatePresence } from "framer-motion";
 import { useEffect } from "react";
 import ProjectNavigation from "./ProjectNavigation";
+import ProjectLevelSwitcher from "./ProjectLevelSwitcher";
 import { SectionRenderer } from "./project-sections";
 import { Project } from "@/data/projects";
 
@@ -122,9 +123,13 @@ const ProjectModal = ({ project, onClose }: ProjectModalProps) => {
             {/* Content - Centered with max-width for readability */}
             <div className="max-w-5xl mx-auto px-6 md:px-10 lg:px-16 xl:px-20 pt-4 pb-10 relative z-0">
               {/* Render all sections dynamically - use project.id in key to force remount on project change */}
-              {project.sections.map((section, index) => (
-                <SectionRenderer key={`${project.id}-${index}-${section.type}`} section={section} projectId={project.id} />
-              ))}
+              {project.levels && project.levels.length > 0 ? (
+                <ProjectLevelSwitcher key={project.id} projectId={project.id} levels={project.levels} />
+              ) : (
+                project.sections.map((section, index) => (
+                  <SectionRenderer key={`${project.id}-${index}-${section.type}`} section={section} projectId={project.id} />
+                ))
+              )}
 
               <div className="pt-6"></div>
             </div>
