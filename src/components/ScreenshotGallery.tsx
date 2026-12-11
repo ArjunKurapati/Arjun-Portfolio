@@ -168,7 +168,7 @@ const ScreenshotGallery = ({
                 }`}
               >
                 {image && image.trim() !== "" ? (
-                  <img src={image} alt={`Thumbnail ${index + 1}`} className="w-full h-full object-cover" />
+                  <img src={image} alt={`Thumbnail ${index + 1}`} loading="lazy" decoding="async" className="w-full h-full object-cover" />
                 ) : (
                   <div className="w-full h-full bg-muted/20 flex items-center justify-center">
                     <div className="w-2 h-2 rounded-full bg-muted-foreground/30" />
