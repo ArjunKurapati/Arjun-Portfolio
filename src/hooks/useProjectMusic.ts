@@ -4,6 +4,7 @@ import type { RefObject } from "react";
 const MUSIC_URLS: Record<string, string> = {
   "metro-descent": "/music/echos-stella-gameplay.mp3",
   "yokai-tales-fox": "/music/Yokai%20Tales%20Fox%20mp3.mp3",
+  "just-my-duck": "/music/just%20My%20Duck.mp3",
 };
 const VOLUME = 0.25;
 const FADE_IN = 450;
@@ -27,7 +28,7 @@ export const useProjectMusic = (projectId: string | undefined, scopeRef: RefObje
     setSuspended(false);
     if (!url) return;
     const scope = scopeRef.current;
-    const coordinateVideo = projectId === "yokai-tales-fox";
+    const coordinateVideo = projectId === "yokai-tales-fox" || projectId === "just-my-duck";
 
     const audio = new Audio();
     audio.preload = "none";
