@@ -51,7 +51,7 @@ function pageView() {
   previousPage=lastPage||referrer;
   lastPage=next.page_location;
   const params={...next,page_referrer:previousPage};
-  tag("set",params);
+  tag("config",MEASUREMENT_ID,{update:true,send_page_view:false,...params});
   tag("event","page_view",params);
 }
 function schedulePageView() {
@@ -80,7 +80,7 @@ function handleClick(e) {
   const level=e.target.closest("[data-analytics-level]");
   if(level){
     const id=level.getAttribute("data-analytics-level");
-    if(level.getAttribute("aria-pressed")!=="true"&&context().project_id==="yokai-tales-fox"&&["fishing-village","challenge-level"].includes(id))trackEvent("level_select",{level_id:id});
+    if(e.type==="click"&&level.getAttribute("aria-pressed")!=="true"&&context().project_id==="yokai-tales-fox"&&["fishing-village","challenge-level"].includes(id))trackEvent("level_select",{level_id:id});
     return;
   }
   const link=e.target.closest("a[href]");
