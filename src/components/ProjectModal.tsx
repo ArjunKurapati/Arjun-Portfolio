@@ -1,5 +1,7 @@
 import { motion, AnimatePresence } from "framer-motion";
-import { useEffect } from "react";
+import { useCallback, useEffect } from "react";
+import { Volume2, VolumeX } from "lucide-react";
+import { useEchoesMusic } from "@/hooks/useEchoesMusic";
 import ProjectNavigation from "./ProjectNavigation";
 import ProjectLevelSwitcher from "./ProjectLevelSwitcher";
 import YokaiSteamSection from "./project-sections/YokaiSteamSection";
@@ -13,6 +15,14 @@ interface ProjectModalProps {
 }
 
 const ProjectModal = ({ project, onClose }: ProjectModalProps) => {
+  const isEchoesOfStella = project?.id === "metro-descent";
+  const music = useEchoesMusic(isEchoesOfStella);
+  const closeWithFade = music.closeWithFade;
+  const handleClose = useCallback(() => {
+    if (isEchoesOfStella) return closeWithFade(onClose);
+    onClose();
+  }, [isEchoesOfStella, closeWithFade, onClose]);
+
   useEffect(() => {
     if (project) {
       // Store original overflow value
@@ -39,15 +49,13 @@ const ProjectModal = ({ project, onClose }: ProjectModalProps) => {
         // Check if lightbox is open - if so, let it handle ESC first
         const lightbox = document.querySelector('[data-lightbox-open="true"]');
         if (!lightbox) {
-          onClose();
+          handleClose();
         }
       }
     };
     window.addEventListener("keydown", handleEscape);
     return () => window.removeEventListener("keydown", handleEscape);
-  }, [onClose]);
-
-  const isEchoesOfStella = project?.id === "metro-descent";
+  }, [handleClose]);
 
   return (
     <AnimatePresence mode="wait">
@@ -69,7 +77,21 @@ const ProjectModal = ({ project, onClose }: ProjectModalProps) => {
             transition={{ duration: 0.2 }}
           >
             {/* Project Navigation */}
-            <ProjectNavigation onClose={onClose} />
+            <ProjectNavigation onClose={handleClose} />
+
+            {isEchoesOfStella && (
+              <button
+                type="button"
+                data-echoes-music-toggle
+                onClick={music.toggle}
+                aria-label={music.playing ? "Mute background music" : "Enable background music"}
+                aria-pressed={music.playing}
+                title={music.playing ? "Mute background music" : "Enable background music"}
+                className="fixed bottom-5 right-5 z-[65] inline-flex h-11 w-11 items-center justify-center rounded-full border border-primary/60 bg-background/95 text-primary shadow-[0_0_15px_hsla(262,83%,58%,0.25)] backdrop-blur-sm cursor-pointer transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-reduce:transition-none"
+              >
+                {music.playing ? <Volume2 className="h-5 w-5" aria-hidden="true" /> : <VolumeX className="h-5 w-5" aria-hidden="true" />}
+              </button>
+            )}
 
             {/* Hero Cover Section - Only for Echoes of Stella */}
             {isEchoesOfStella && project.coverImage && (
