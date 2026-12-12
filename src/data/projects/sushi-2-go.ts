@@ -92,11 +92,11 @@ export const sushi2Go: Project = {
       ],
     },
     
-    // Experience the Level CTA
+    // itch.io game CTA
     {
-      type: "levelExperienceCTA",
-      url: "https://drive.google.com/file/d/17GgqfohRgyak-b7Z2gkb9qG6FCf8hqhW/view",
-      imageUrl: "/images/cta-reference.png",
+      type: "itchCTA",
+      title: "Play Sushi 2 Go on itch.io",
+      url: "https://futuregames.itch.io/sushi-2-go",
     },
     
     // Credits

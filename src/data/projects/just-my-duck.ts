@@ -207,11 +207,11 @@ export const justMyDuck: Project = {
       ],
     },
     
-    // Experience the Level CTA
+    // itch.io game CTA
     {
-      type: "levelExperienceCTA",
-      url: "https://drive.google.com/file/d/1TAOmICkcJmmFikTHnOV5TBlREqs_UtsL/view?usp=sharing",
-      imageUrl: "/images/cta-reference.png",
+      type: "itchCTA",
+      title: "Play Just My Duck on itch.io",
+      url: "https://futuregames.itch.io/justmyduck",
     },
     
     // Post-Mortem – Insights

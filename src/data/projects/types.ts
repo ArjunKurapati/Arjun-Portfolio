@@ -213,6 +213,18 @@ export interface LevelExperienceCTASection {
   imageUrl?: string;
 }
 
+export interface SteamCTASection {
+  type: "steamCTA";
+  title: string;
+  url: string;
+}
+
+export interface ItchCTASection {
+  type: "itchCTA";
+  title: string;
+  url: string;
+}
+
 // Union of all section types
 export type ProjectSection =
   | VideoSection
@@ -230,6 +242,8 @@ export type ProjectSection =
   | CreditsSection
   | TwoColumnSection
   | LevelExperienceCTASection
+  | SteamCTASection
+  | ItchCTASection
   | CustomSection;
 
 // Optional, independently selectable levels within a project.

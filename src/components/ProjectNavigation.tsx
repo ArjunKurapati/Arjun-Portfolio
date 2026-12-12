@@ -37,13 +37,19 @@ const navLinks: ProjectNavLink[] = [{
   href: "#contact"
 }];
 interface ProjectNavigationProps {
-  onClose: () => void;
+  onClose: () => void | Promise<void>;
 }
 const ProjectNavigation = ({
   onClose
 }: ProjectNavigationProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
+  // Preserve immediate navigation for other projects; Stella can fade before closing.
+  const afterClose = (next: () => void) => {
+    const result = onClose();
+    if (result) void result.then(() => setTimeout(next, 100));
+    else setTimeout(next, 100);
+  };
   const handleNavClick = (link: ProjectNavLink) => {
     setIsOpen(false);
     setActiveDropdown(null);
@@ -52,28 +58,26 @@ const ProjectNavigation = ({
     } else if (link.href === "/") {
       onClose();
     } else if (link.href.startsWith("#")) {
-      onClose();
-      setTimeout(() => {
+      afterClose(() => {
         const element = document.querySelector(link.href);
         if (element) {
           element.scrollIntoView({
             behavior: "smooth"
           });
         }
-      }, 100);
+      });
     }
   };
   const handleProjectClick = (projectId: string) => {
     setActiveDropdown(null);
     setIsOpen(false);
-    onClose();
-    setTimeout(() => {
+    afterClose(() => {
       window.dispatchEvent(new CustomEvent('openProject', {
         detail: {
           projectId
         }
       }));
-    }, 100);
+    });
   };
   const getDropdownProjects = (category: "personal" | "group") => {
     return getProjectsByCategory(category);

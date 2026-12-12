@@ -372,11 +372,11 @@ export const metroDescent: Project = {
       ],
     },
     
-    // Experience the Level CTA
+    // Steam demo CTA
     {
-      type: "levelExperienceCTA",
-      url: "https://drive.google.com/file/d/1wnYiZoga-paFaEyTfrQWnUsODlXUb8-2/view?usp=sharing",
-      imageUrl: "/images/cta-reference.png",
+      type: "steamCTA",
+      title: "Download Echoes of Stella Demo",
+      url: "https://store.steampowered.com/app/4573570/Echoes_of_Stella/",
     },
     
     // Post-Mortem

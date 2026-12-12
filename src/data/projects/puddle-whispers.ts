@@ -228,11 +228,11 @@ export const puddleWhispers: Project = {
       ],
     },
     
-    // Experience the Level CTA
+    // itch.io game CTA
     {
-      type: "levelExperienceCTA",
-      url: "https://drive.google.com/file/d/1xkVbE8b_MQzdrASiVjwEmNZHMFvYMJsp/view?usp=sharing",
-      imageUrl: "/images/cta-reference.png",
+      type: "itchCTA",
+      title: "Play Puddle Whispers on itch.io",
+      url: "https://chris-pepe.itch.io/puddle-whispers",
     },
     
     // Post-Mortem
