@@ -43,6 +43,7 @@ const ProjectLevelSwitcher = ({ projectId, levels, renderAfterLevels }: ProjectL
                 key={level.id}
                 type="button"
                 aria-pressed={selected}
+                data-analytics-level={level.id}
                 aria-controls={panelId}
                 onClick={() => selectLevel(index)}
                 className={`portfolio-level-button relative isolate inline-flex items-center justify-center gap-1.5 min-w-0 flex-1 basis-[40%] max-w-[16rem] min-h-12 rounded-lg border px-2 py-3 font-heading text-xs font-semibold leading-snug cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:px-5 sm:text-sm ${

@@ -1,3 +1,4 @@
+import { trackEvent } from "@/utils/analytics";
 import { motion, AnimatePresence } from "framer-motion";
 import { useState } from "react";
 import { Menu, X, ChevronDown } from "lucide-react";
@@ -51,6 +52,7 @@ const ProjectNavigation = ({
     else setTimeout(next, 100);
   };
   const handleNavClick = (link: ProjectNavLink) => {
+    if (link.href === "#contact") trackEvent("contact_click", { contact_method: "section" });
     setIsOpen(false);
     setActiveDropdown(null);
     if (link.isExternal) {
