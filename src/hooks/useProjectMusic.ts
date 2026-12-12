@@ -1,6 +1,10 @@
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import type { RefObject } from "react";
 
-const MUSIC_URL = "/music/echos-stella-gameplay.mp3";
+const MUSIC_URLS: Record<string, string> = {
+  "metro-descent": "/music/echos-stella-gameplay.mp3",
+  "yokai-tales-fox": "/music/Yokai%20Tales%20Fox%20mp3.mp3",
+};
 const VOLUME = 0.25;
 const FADE_IN = 450;
 const FADE_OUT = 180;
@@ -10,20 +14,26 @@ interface MusicController {
   close: (onClose: () => void) => void | Promise<void>;
 }
 
-// This controller exists only while Echoes of Stella is the selected project.
-export const useEchoesMusic = (active: boolean) => {
+// One controller per active musical project, independent of level selection.
+export const useProjectMusic = (projectId: string | undefined, scopeRef: RefObject<HTMLDivElement>) => {
+  const url = projectId ? MUSIC_URLS[projectId] : undefined;
+  const active = Boolean(url);
   const controller = useRef<MusicController | null>(null);
   const [playing, setPlaying] = useState(false);
+  const [suspended, setSuspended] = useState(false);
 
   useLayoutEffect(() => {
     setPlaying(false);
-    if (!active) return;
+    setSuspended(false);
+    if (!url) return;
+    const scope = scopeRef.current;
+    const coordinateVideo = projectId === "yokai-tales-fox";
 
     const audio = new Audio();
     audio.preload = "none";
     audio.loop = true;
     audio.volume = 0;
-    audio.src = MUSIC_URL;
+    audio.src = url;
 
     let disposed = false;
     let muted = false;
@@ -32,6 +42,7 @@ export const useEchoesMusic = (active: boolean) => {
     let blurred = false;
     let failed = false;
     let pending = false;
+    let videoBlocked = false;
     let generation = 0;
     let frame = 0;
     let closeTimer: number | undefined;
@@ -40,7 +51,7 @@ export const useEchoesMusic = (active: boolean) => {
 
     const canPlay = () =>
       !disposed && !muted && !externalStopped && !closing && !blurred &&
-      !document.hidden && !failed;
+      !document.hidden && !failed && !videoBlocked;
 
     const cancelFade = () => {
       if (frame) cancelAnimationFrame(frame);
@@ -92,6 +103,31 @@ export const useEchoesMusic = (active: boolean) => {
       });
     };
 
+    // Muted gameplay previews never interrupt the soundtrack. Audible (or
+    // potentially audible) playing videos take priority, including volume changes.
+    const syncVideoPlayback = () => {
+      if (!coordinateVideo || !scope || disposed) return;
+      const blocked = Array.from(scope.querySelectorAll("video")).some((video) =>
+        !video.paused && !video.ended && !video.muted && video.volume > 0
+      );
+      if (blocked === videoBlocked) return;
+      videoBlocked = blocked;
+      if (blocked) {
+        stop();
+        setSuspended(!muted && !externalStopped && !closing);
+      } else {
+        setSuspended(false);
+        start();
+      }
+    };
+    const videoEvents = ["play", "playing", "pause", "ended", "volumechange", "emptied", "loadedmetadata"];
+    const observer = coordinateVideo && scope ? new MutationObserver(syncVideoPlayback) : null;
+    if (coordinateVideo && scope) {
+      videoEvents.forEach((name) => scope.addEventListener(name, syncVideoPlayback, true));
+      observer?.observe(scope, { childList: true, subtree: true });
+      syncVideoPlayback();
+    }
+
     const handlePause = () => {
       if (!disposed && audio.paused) setPlaying(false);
     };
@@ -118,7 +154,11 @@ export const useEchoesMusic = (active: boolean) => {
       start();
     };
     const handlePopState = () => {
-      if (window.location.pathname.replace(/\/$/, "") !== "/projects/metro-descent") stop(true);
+      if (window.location.pathname.replace(/\/$/, "") !== `/projects/${projectId}`) {
+        closing = true;
+        stop(true);
+        setSuspended(false);
+      }
     };
 
     const handleClick = (event: MouseEvent) => {
@@ -132,10 +172,11 @@ export const useEchoesMusic = (active: boolean) => {
           // External links must stop immediately, even before the new tab opens.
           externalStopped = true;
           stop(true);
+          setSuspended(false);
           return;
         }
       }
-      if (event.target.closest("[data-echoes-music-toggle]")) return;
+      if (event.target.closest("[data-project-music-toggle]")) return;
       if (event.isTrusted && event.type === "click" && event.button === 0) start();
     };
 
@@ -150,12 +191,14 @@ export const useEchoesMusic = (active: boolean) => {
     controller.current = {
       toggle: () => {
         if (closing) return;
-        if (!audio.paused || pending) {
+        if (!audio.paused || pending || (videoBlocked && !muted && !externalStopped)) {
           muted = true;
           stop();
+          setSuspended(false);
         } else {
           muted = false;
           externalStopped = false;
+          setSuspended(videoBlocked);
           if (failed) {
             failed = false;
             audio.load();
@@ -208,6 +251,8 @@ export const useEchoesMusic = (active: boolean) => {
       if (closeTimer !== undefined) window.clearTimeout(closeTimer);
       resolveClose?.();
       stop(true);
+      observer?.disconnect();
+      if (coordinateVideo && scope) videoEvents.forEach((name) => scope.removeEventListener(name, syncVideoPlayback, true));
       audio.removeEventListener("pause", handlePause);
       audio.removeEventListener("error", handleError);
       document.removeEventListener("visibilitychange", handleVisibility);
@@ -222,7 +267,7 @@ export const useEchoesMusic = (active: boolean) => {
       audio.removeAttribute("src");
       audio.load();
     };
-  }, [active]);
+  }, [url, projectId, scopeRef]);
 
   const toggle = useCallback(() => controller.current?.toggle(), []);
   const closeWithFade = useCallback((onClose: () => void) => {
@@ -231,5 +276,5 @@ export const useEchoesMusic = (active: boolean) => {
     onClose();
   }, []);
 
-  return { playing, toggle, closeWithFade };
+  return { active, playing, suspended, toggle, closeWithFade };
 };

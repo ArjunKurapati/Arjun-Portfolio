@@ -1,7 +1,7 @@
 import { motion, AnimatePresence } from "framer-motion";
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { Volume2, VolumeX } from "lucide-react";
-import { useEchoesMusic } from "@/hooks/useEchoesMusic";
+import { useProjectMusic } from "@/hooks/useProjectMusic";
 import ProjectNavigation from "./ProjectNavigation";
 import ProjectLevelSwitcher from "./ProjectLevelSwitcher";
 import YokaiSteamSection from "./project-sections/YokaiSteamSection";
@@ -16,12 +16,15 @@ interface ProjectModalProps {
 
 const ProjectModal = ({ project, onClose }: ProjectModalProps) => {
   const isEchoesOfStella = project?.id === "metro-descent";
-  const music = useEchoesMusic(isEchoesOfStella);
+  const musicScope = useRef<HTMLDivElement>(null);
+  const music = useProjectMusic(project?.id, musicScope);
+  const hasMusic = music.active;
+  const musicEnabled = music.playing || music.suspended;
   const closeWithFade = music.closeWithFade;
   const handleClose = useCallback(() => {
-    if (isEchoesOfStella) return closeWithFade(onClose);
+    if (hasMusic) return closeWithFade(onClose);
     onClose();
-  }, [isEchoesOfStella, closeWithFade, onClose]);
+  }, [hasMusic, closeWithFade, onClose]);
 
   useEffect(() => {
     if (project) {
@@ -70,6 +73,7 @@ const ProjectModal = ({ project, onClose }: ProjectModalProps) => {
         >
           {/* Fullscreen content */}
           <motion.div
+            ref={musicScope}
             className="relative w-full h-full overflow-y-auto bg-gradient-to-br from-card to-background-secondary"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -79,17 +83,17 @@ const ProjectModal = ({ project, onClose }: ProjectModalProps) => {
             {/* Project Navigation */}
             <ProjectNavigation onClose={handleClose} />
 
-            {isEchoesOfStella && (
+            {hasMusic && (
               <button
                 type="button"
-                data-echoes-music-toggle
+                data-project-music-toggle
                 onClick={music.toggle}
-                aria-label={music.playing ? "Mute background music" : "Enable background music"}
-                aria-pressed={music.playing}
-                title={music.playing ? "Mute background music" : "Enable background music"}
+                aria-label={musicEnabled ? "Mute background music" : "Enable background music"}
+                aria-pressed={musicEnabled}
+                title={music.suspended ? "Music paused during gameplay audio; click to mute" : musicEnabled ? "Mute background music" : "Enable background music"}
                 className="fixed bottom-5 right-5 z-[65] inline-flex h-11 w-11 items-center justify-center rounded-full border border-primary/60 bg-background/95 text-primary shadow-[0_0_15px_hsla(262,83%,58%,0.25)] backdrop-blur-sm cursor-pointer transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-reduce:transition-none"
               >
-                {music.playing ? <Volume2 className="h-5 w-5" aria-hidden="true" /> : <VolumeX className="h-5 w-5" aria-hidden="true" />}
+                {musicEnabled ? <Volume2 className="h-5 w-5" aria-hidden="true" /> : <VolumeX className="h-5 w-5" aria-hidden="true" />}
               </button>
             )}
 
