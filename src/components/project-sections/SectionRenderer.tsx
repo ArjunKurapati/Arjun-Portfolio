@@ -51,6 +51,16 @@ const SectionRenderer = ({ section, projectId }: SectionRendererProps) => {
           className="my-10 px-4"
         />
       );
+    case "itchCTA":
+      return (
+        <YokaiSteamSection
+          platform="itch"
+          heading={section.title}
+          url={section.url}
+          linkLabel={`${section.title} (opens in a new tab)`}
+          className="my-10 px-4"
+        />
+      );
     case "levelExperienceCTA":
       return <LevelExperienceCTA url={section.url} imageUrl={section.imageUrl} />;
     case "overview":

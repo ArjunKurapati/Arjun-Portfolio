@@ -59,3 +59,26 @@
   .yokai-steam-button:hover,
   .yokai-steam-button:hover .yokai-steam-external-icon { transform: none; }
 }
+
+/* itch.io color variant: reuse the exact CTA geometry, timing and motion rules. */
+.yokai-steam-button.yokai-itch-button {
+  background:
+    linear-gradient(125deg, #26152f 0%, #3b213f 47%, #25142f 100%) padding-box,
+    linear-gradient(125deg, #a56bf5 0%, #fa5c5c 26%, #b66ae9 43%, #8750d5 78%, #e98290 100%) border-box;
+  box-shadow: 0 0 22px rgba(151, 83, 243, 0.32),
+    0 0 5px rgba(250, 92, 92, 0.17),
+    inset 0 1px 0 rgba(255, 162, 174, 0.12);
+}
+.yokai-itch-button::before {
+  background-image: linear-gradient(112deg,
+    transparent 25%, rgba(250, 92, 92, 0.07) 42%,
+    rgba(255, 180, 193, 0.25) 50%, rgba(250, 92, 92, 0.07) 58%,
+    transparent 75%);
+}
+@media (hover: hover) and (pointer: fine) {
+  .yokai-steam-button.yokai-itch-button:hover {
+    box-shadow: 0 0 32px rgba(163, 100, 255, 0.50),
+      0 0 10px rgba(250, 92, 92, 0.24),
+      inset 0 1px 0 rgba(255, 162, 174, 0.18);
+  }
+}
