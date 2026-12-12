@@ -20,9 +20,9 @@ interface ProjectCardProps {
 }
 
 const ItchBadge = ({ title, url }: { title: string; url?: string }) => {
-  const badgeClass = "absolute top-3 right-3 z-20 flex h-12 w-12 items-center justify-center rounded-full border-2 border-red-400 bg-[#fa5c5c] text-white shadow-[0_0_14px_rgba(250,92,92,0.65),0_2px_6px_rgba(0,0,0,0.6)] transition-[box-shadow,border-color] duration-300 hover:border-red-200 hover:shadow-[0_0_22px_rgba(250,92,92,0.9),0_2px_8px_rgba(0,0,0,0.6)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-200 motion-reduce:transition-none";
+  const badgeClass = "absolute top-3 right-3 z-20 flex h-[38px] w-[38px] items-center justify-center rounded-full border-2 border-red-400 bg-[#fa5c5c] text-white shadow-[0_0_14px_rgba(250,92,92,0.65),0_2px_6px_rgba(0,0,0,0.6)] transition-[box-shadow,border-color] duration-300 hover:border-red-200 hover:shadow-[0_0_22px_rgba(250,92,92,0.9),0_2px_8px_rgba(0,0,0,0.6)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-200 motion-reduce:transition-none";
   const logo = (
-    <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="currentColor" className="h-9 w-9 shrink-0">
+    <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="currentColor" className="h-7 w-7 shrink-0">
       <path d="M3.13 1.338C2.08 1.96.02 4.328 0 4.95v1.03c0 1.303 1.22 2.45 2.325 2.45c1.33 0 2.436-1.102 2.436-2.41c0 1.308 1.07 2.41 2.4 2.41c1.328 0 2.362-1.102 2.362-2.41c0 1.308 1.137 2.41 2.466 2.41h.024c1.33 0 2.466-1.102 2.466-2.41c0 1.308 1.034 2.41 2.363 2.41c1.33 0 2.4-1.102 2.4-2.41c0 1.308 1.106 2.41 2.435 2.41C22.78 8.43 24 7.282 24 5.98V4.95c-.02-.62-2.082-2.99-3.13-3.612c-3.253-.114-5.508-.134-8.87-.133c-3.362 0-7.945.053-8.87.133m6.376 6.477a2.7 2.7 0 0 1-.468.602c-.5.49-1.19.795-1.947.795a2.8 2.8 0 0 1-1.95-.795a2.6 2.6 0 0 1-.446-.59a2.8 2.8 0 0 1-.486.59a2.8 2.8 0 0 1-1.95.795a.8.8 0 0 1-.264-.052a40 40 0 0 0-.168 2.95v.005l-.006 1.167c.02 2.334-.23 7.564 1.03 8.85c1.952.454 5.545.662 9.15.663c3.605 0 7.198-.21 9.15-.664c1.26-1.284 1.01-6.514 1.03-8.848l-.006-1.167v-.004a40 40 0 0 0-.168-2.95a.9.9 0 0 1-.263.052a2.8 2.8 0 0 1-1.95-.795a2.7 2.7 0 0 1-.486-.59c-.127.22-.265.412-.447.59a2.8 2.8 0 0 1-1.95.794c-.76 0-1.446-.303-1.948-.793a2.7 2.7 0 0 1-.468-.602a2.7 2.7 0 0 1-.463.602a2.8 2.8 0 0 1-1.95.794h-.16a2.8 2.8 0 0 1-1.95-.793a2.7 2.7 0 0 1-.464-.602zm-2.004 2.59v.002c.795.002 1.5 0 2.373.953A20 20 0 0 1 12 11.253c.72 0 1.438.035 2.125.107c.873-.953 1.578-.95 2.372-.953c.376 0 1.876 0 2.92 2.934l1.123 4.028c.832 2.995-.266 3.068-1.636 3.07c-2.03-.075-3.156-1.55-3.156-3.025c-1.124.184-2.436.276-3.748.277c-1.312 0-2.624-.093-3.748-.277c0 1.475-1.125 2.95-3.156 3.026c-1.37-.004-2.468-.077-1.636-3.072l1.122-4.027c1.045-2.934 2.545-2.934 2.92-2.934zM12 12.714c-.002.002-2.14 1.964-2.523 2.662l1.4-.056v1.22c0 .056.56.033 1.123.007c.562.026 1.124.05 1.124-.008v-1.22l1.4.055C14.138 14.677 12 12.713 12 12.713z" />
     </svg>
   );
@@ -118,9 +118,9 @@ const ProjectCard = ({
               title="View on Steam"
               aria-label={`View ${title} on Steam (opens in a new tab)`}
               onClick={(event) => event.stopPropagation()}
-              className="absolute top-3 right-3 z-20 flex h-12 w-12 items-center justify-center rounded-full border-2 border-sky-400 bg-gradient-to-br from-[#08182f] via-[#102e50] to-[#0a1c34] text-white shadow-[0_0_14px_rgba(56,189,248,0.65),0_2px_6px_rgba(0,0,0,0.6)] transition-[box-shadow,border-color] duration-300 hover:border-cyan-200 hover:shadow-[0_0_22px_rgba(56,189,248,0.9),0_2px_8px_rgba(0,0,0,0.6)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-200 motion-reduce:transition-none"
+              className="absolute top-3 right-3 z-20 flex h-[38px] w-[38px] items-center justify-center rounded-full border-2 border-sky-400 bg-gradient-to-br from-[#08182f] via-[#102e50] to-[#0a1c34] text-white shadow-[0_0_14px_rgba(56,189,248,0.65),0_2px_6px_rgba(0,0,0,0.6)] transition-[box-shadow,border-color] duration-300 hover:border-cyan-200 hover:shadow-[0_0_22px_rgba(56,189,248,0.9),0_2px_8px_rgba(0,0,0,0.6)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-200 motion-reduce:transition-none"
             >
-              <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" className="h-9 w-9 shrink-0">
+              <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" className="h-7 w-7 shrink-0">
                 <defs>
                   <linearGradient id={steamGradientId} x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stopColor="#111D2E" />
