@@ -372,6 +372,34 @@ const HeroSection = ({ isLoading }: HeroSectionProps) => {
         <div className="absolute bottom-20 left-10 hud-corner hud-corner-bl opacity-30 z-[2]" />
         <div className="absolute top-20 right-10 hud-corner hud-corner-tr opacity-30 z-[2]" />
       </div>
+      {/* The name and role are embedded in the existing video. Keep the video
+          intact and place availability beneath the role on wide screens; on
+          compact screens use normal flow so the text cannot cover the video. */}
+      <div className="relative z-20 flex flex-col items-center gap-1.5 bg-background px-4 pt-3 pb-1 text-center xl:absolute xl:inset-x-0 xl:top-[75%] xl:pt-0 xl:pb-0 xl:bg-transparent xl:pointer-events-none">
+        <a
+          href="#contact"
+          onClick={(event) => {
+            const contact = document.getElementById("contact");
+            if (!contact) return;
+            event.preventDefault();
+            contact.scrollIntoView({
+              behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+              block: "start",
+            });
+          }}
+          className="pointer-events-auto inline-flex min-h-8 items-center justify-center gap-2 rounded-full border border-emerald-400/65 bg-[#0b1915]/75 px-4 py-1 font-body text-xs sm:text-sm font-medium text-emerald-200 shadow-[0_0_10px_rgba(52,211,153,0.15)] backdrop-blur-sm transition-colors duration-300 hover:border-emerald-300 hover:bg-[#10271d]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-reduce:transition-none"
+          aria-label="Available for Work — go to Contact"
+        >
+          <span aria-hidden="true" className="relative flex h-2 w-2 shrink-0">
+            <span className="absolute inset-0 rounded-full bg-emerald-400 opacity-70 motion-safe:animate-pulse" />
+            <span className="relative m-auto h-1.5 w-1.5 rounded-full bg-emerald-300 shadow-[0_0_6px_rgba(52,211,153,0.6)]" />
+          </span>
+          Available for Work
+        </a>
+        <p className="max-w-full font-body text-xs leading-snug text-muted-foreground xl:text-white/85 xl:drop-shadow-[0_1px_3px_rgba(0,0,0,0.8)]">
+          Open to Full-time, Remote &amp; International Opportunities
+        </p>
+      </div>
     </section>
   );
 };
