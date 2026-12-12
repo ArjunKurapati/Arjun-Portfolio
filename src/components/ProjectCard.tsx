@@ -93,7 +93,6 @@ const ProjectCard = ({
               </svg>
             </a>
           ) : (
-            {/* Hover indicator button */}
             <motion.div
               className="absolute top-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-20"
               whileHover={{ scale: 1.1 }}
