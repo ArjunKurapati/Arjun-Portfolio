@@ -35,7 +35,7 @@ const experiences = [
   {
     period: "2020 – 2023",
     title: "JNAFAU",
-    company: "Creative Multimedia College of Fine Arts",
+    company: "Jawaharlal Nehru Architecture and Fine Arts University",
     logo: "/images/jawaharlal%20nehru%20architecture%20finearts%20timeline%20logo.png",
     website: "https://jnafau.ac.in/",
     logoLabel: "JNAFAU",
@@ -102,9 +102,9 @@ const ExperienceSection = () => {
                     rel="noopener noreferrer"
                     aria-label={`Visit ${exp.logoLabel} website (opens in a new tab)`}
                     title={`Visit ${exp.logoLabel} website`}
-                    className="mt-1 flex h-[60px] w-[60px] shrink-0 items-center justify-center overflow-hidden rounded-lg border border-primary/30 bg-white transition-[box-shadow,border-color] duration-300 hover:border-primary/70 hover:shadow-[0_0_12px_hsla(262,83%,58%,0.3)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-reduce:transition-none"
+                    className="mt-1 flex h-[45px] w-[45px] shrink-0 items-center justify-center overflow-hidden rounded-lg border border-primary/30 bg-white transition-[box-shadow,border-color] duration-300 hover:border-primary/70 hover:shadow-[0_0_12px_hsla(262,83%,58%,0.3)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-reduce:transition-none"
                   >
-                    <img src={exp.logo} alt={exp.logoLabel + " logo"} width={60} height={60} loading="lazy" decoding="async" className="h-full w-full object-contain" />
+                    <img src={exp.logo} alt={exp.logoLabel + " logo"} width={45} height={45} loading="lazy" decoding="async" className="h-full w-full object-contain" />
                   </a>
                   <div className="min-w-0 flex-1">
                   <span className="font-heading text-sm text-primary tracking-wider">
