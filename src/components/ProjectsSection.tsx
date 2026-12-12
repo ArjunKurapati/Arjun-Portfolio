@@ -7,6 +7,12 @@ import { projects, getProjectsByCategory, Project } from "@/data/projects";
 // Lazy load ProjectModal - only load when needed
 const ProjectModal = lazy(() => import("./ProjectModal"));
 
+const itchCardUrls: Record<string, string> = {
+  "puddle-whispers": "https://chris-pepe.itch.io/puddle-whispers",
+  "just-my-duck": "https://futuregames.itch.io/justmyduck",
+  "sushi-2-go": "https://futuregames.itch.io/sushi-2-go",
+};
+
 const iconComponents: Record<string, React.ReactNode> = {
   Gamepad2: <Gamepad2 className="w-8 h-8 text-primary" />,
   Map: <Map className="w-8 h-8 text-primary" />,
@@ -148,6 +154,8 @@ const ProjectSection = ({ category, title, id, showHeader = true }: ProjectSecti
                 genre={project.genre}
                 hasImage={(category === "personal" && !!project.thumbnailImage) || (project.id === "metro-descent" && !!project.thumbnailImage) || (project.id === "just-my-duck" && !!project.thumbnailImage)}
                 imageOnly={true}
+                showItchBadge={Object.prototype.hasOwnProperty.call(itchCardUrls, project.id) || project.id === "sabershot-jack-of-all-blades"}
+                itchUrl={itchCardUrls[project.id]}
                 steamUrl={project.id === "yokai-tales-fox" ? "https://store.steampowered.com/app/2817760/Yokai_Tales_Fox/" : project.id === "metro-descent" ? "https://store.steampowered.com/app/4573570/Echoes_of_Stella/" : undefined}
                 onClick={() => window.dispatchEvent(new CustomEvent('openProject', { detail: { projectId: project.id } }))}
               />
