@@ -1,4 +1,5 @@
 import { motion } from "framer-motion";
+import CareerHighlights from "./CareerHighlights";
 import { ChevronDown, Play } from "lucide-react";
 import { useEffect, useState, useRef } from "react";
 import { registerVideo, unregisterVideo } from "@/utils/videoManager";
@@ -400,6 +401,7 @@ const HeroSection = ({ isLoading }: HeroSectionProps) => {
           Open to Full-time, Remote &amp; International Opportunities
         </p>
       </div>
+      <CareerHighlights isLoading={isLoading} />
     </section>
   );
 };
