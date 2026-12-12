@@ -1,5 +1,6 @@
 import { useRef, useEffect, useState } from "react";
 import { Play } from "lucide-react";
+import { motion, useReducedMotion } from "framer-motion";
 import { VideoSection as VideoSectionType } from "@/data/projects/types";
 import { registerVideo, unregisterVideo } from "@/utils/videoManager";
 
@@ -9,6 +10,9 @@ interface VideoSectionProps {
 }
 
 const VideoSection = ({ section, projectId }: VideoSectionProps) => {
+  const reduceMotion = useReducedMotion();
+  const isStellaGameplay = projectId === "metro-descent" && section.videoUrl === "/videos/echo-stella-gameplay.mp4";
+  const [badgeLoaded, setBadgeLoaded] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const [isVisible, setIsVisible] = useState(false);
@@ -236,7 +240,7 @@ const VideoSection = ({ section, projectId }: VideoSectionProps) => {
   const videoType = /\.webm(?:[?#]|$)/i.test(section.videoUrl) ? "video/webm" : "video/mp4";
 
   return (
-    <div ref={containerRef} className="mb-8 flex justify-center">
+    <div ref={containerRef} className={isStellaGameplay ? `relative mx-auto mb-8 flex w-full max-w-4xl justify-center ${badgeLoaded ? "mt-16 sm:mt-20" : ""}` : "mb-8 flex justify-center"}>
       <div className="relative rounded-xl overflow-hidden border border-border/50 shadow-xl max-w-4xl w-full aspect-video bg-secondary/20">
         {isVisible ? (
           <>
@@ -274,6 +278,28 @@ const VideoSection = ({ section, projectId }: VideoSectionProps) => {
           </div>
         )}
       </div>
+      {isStellaGameplay && (
+        <motion.div
+          className="pointer-events-none absolute right-1 top-0 z-20 w-[43%] max-w-[270px] -translate-y-[78%] sm:-right-2 sm:w-[34%]"
+          initial={false}
+          animate={{ opacity: badgeLoaded ? 1 : 0 }}
+          transition={{ duration: reduceMotion ? 0 : 0.5 }}
+        >
+          <motion.img
+            src="/images/echoes-stella-nomination.webp"
+            alt="Future Game Awards — Nominee, Best Animation"
+            width={1267}
+            height={601}
+            onLoad={() => setBadgeLoaded(true)}
+            onError={() => setBadgeLoaded(false)}
+            className="block h-auto w-full select-none drop-shadow-[0_0_8px_rgba(0,180,255,0.35)]"
+            initial={false}
+            animate={{ rotate: 8, y: badgeLoaded || reduceMotion ? 0 : -8 }}
+            transition={{ duration: reduceMotion ? 0 : 0.5, ease: "easeOut" }}
+            draggable={false}
+          />
+        </motion.div>
+      )}
     </div>
   );
 };
