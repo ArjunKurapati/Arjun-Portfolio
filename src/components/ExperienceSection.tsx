@@ -1,5 +1,6 @@
 import { motion, useInView } from "framer-motion";
 import { useRef } from "react";
+import { ArrowUpRight } from "lucide-react";
 
 const experiences = [
     {
@@ -102,9 +103,15 @@ const ExperienceSection = () => {
                     rel="noopener noreferrer"
                     aria-label={`Visit ${exp.logoLabel} website (opens in a new tab)`}
                     title={`Visit ${exp.logoLabel} website`}
-                    className="mt-1 flex h-[45px] w-[45px] shrink-0 items-center justify-center overflow-hidden rounded-lg border border-primary/30 bg-white transition-[box-shadow,border-color] duration-300 hover:border-primary/70 hover:shadow-[0_0_12px_hsla(262,83%,58%,0.3)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-reduce:transition-none"
+                    className="relative mt-1 flex h-[45px] w-[45px] shrink-0 items-center justify-center rounded-lg border border-primary/30 bg-white transition-[box-shadow,border-color] duration-300 hover:border-primary/70 hover:shadow-[0_0_12px_hsla(262,83%,58%,0.3)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-reduce:transition-none"
                   >
-                    <img src={exp.logo} alt={exp.logoLabel + " logo"} width={45} height={45} loading="lazy" decoding="async" className="h-full w-full object-contain" />
+                    <img src={exp.logo} alt={exp.logoLabel + " logo"} width={45} height={45} loading="lazy" decoding="async" className="h-full w-full rounded-[7px] object-contain" />
+                    <span
+                      aria-hidden="true"
+                      className="absolute -right-1.5 -top-1.5 z-10 flex h-5 w-5 items-center justify-center rounded-full border border-violet-300/40 bg-violet-600 text-white shadow-[0_0_5px_rgba(139,92,246,0.25)]"
+                    >
+                      <ArrowUpRight className="h-4 w-4" strokeWidth={2.2} />
+                    </span>
                   </a>
                   <div className="min-w-0 flex-1">
                   <span className="font-heading text-sm text-primary tracking-wider">
