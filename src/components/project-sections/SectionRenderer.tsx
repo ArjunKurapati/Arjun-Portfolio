@@ -11,6 +11,7 @@ import DevelopmentSection from "./DevelopmentSection";
 import PostMortemSection from "./PostMortemSection";
 import CreditsSection from "./CreditsSection";
 import LevelExperienceCTA from "./LevelExperienceCTA";
+import YokaiSteamSection from "./YokaiSteamSection";
 
 interface SectionRendererProps {
   section: ProjectSection;
@@ -41,6 +42,15 @@ const SectionRenderer = ({ section, projectId }: SectionRendererProps) => {
       return <PostMortemSection section={section} />;
     case "credits":
       return <CreditsSection section={section} />;
+    case "steamCTA":
+      return (
+        <YokaiSteamSection
+          heading={section.title}
+          url={section.url}
+          linkLabel={`${section.title} on Steam (opens in a new tab)`}
+          className="my-10 px-4"
+        />
+      );
     case "levelExperienceCTA":
       return <LevelExperienceCTA url={section.url} imageUrl={section.imageUrl} />;
     case "overview":

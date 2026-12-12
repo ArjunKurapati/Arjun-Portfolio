@@ -3,20 +3,32 @@ import "./YokaiSteamSection.css";
 
 // Steam symbol vector from Simple Icons (Steam is a Valve trademark).
 // Inline SVG keeps the mark sharp and avoids external image requests.
-const YokaiSteamSection = () => (
-  <section className="mt-12 sm:mt-16 mb-4 flex flex-col items-center" aria-label="Steam store">
+interface SteamSectionProps {
+  heading?: string;
+  url?: string;
+  linkLabel?: string;
+  className?: string;
+}
+
+const YokaiSteamSection = ({
+  heading,
+  url = "https://store.steampowered.com/app/2817760/Yokai_Tales_Fox/",
+  linkLabel = "Wishlist Yokai Tales: Fox on Steam (opens in a new tab)",
+  className = "mt-12 sm:mt-16 mb-4",
+}: SteamSectionProps) => (
+  <section className={`${className} flex flex-col items-center`} aria-label="Steam store">
     <div className="flex w-full max-w-2xl items-center justify-center gap-3 sm:gap-6">
       <span aria-hidden="true" className="h-0.5 flex-1 max-w-[9rem] rounded-full bg-primary/80" />
-      <h3 className="shrink-0 font-heading text-lg sm:text-2xl md:text-3xl font-medium text-foreground text-center">
-        Wishlist on <span className="font-bold">Steam</span>
+      <h3 className={`${heading ? "min-w-0 max-w-[85%]" : "shrink-0"} font-heading text-lg sm:text-2xl md:text-3xl font-medium text-foreground text-center`}>
+        {heading ? heading : <>Wishlist on <span className="font-bold">Steam</span></>}
       </h3>
       <span aria-hidden="true" className="h-0.5 flex-1 max-w-[9rem] rounded-full bg-primary/80" />
     </div>
     <a
-      href="https://store.steampowered.com/app/2817760/Yokai_Tales_Fox/"
+      href={url}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label="Wishlist Yokai Tales: Fox on Steam (opens in a new tab)"
+      aria-label={linkLabel}
       className="yokai-steam-button group mt-7 sm:mt-9 inline-flex max-w-full items-center justify-center gap-3 sm:gap-5 rounded-[2rem] border-2 px-5 py-3.5 sm:rounded-[2.5rem] sm:px-9 sm:py-4 text-white cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-4 focus-visible:ring-offset-background"
     >
       <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="currentColor" className="h-10 w-10 shrink-0 sm:h-14 sm:w-14">
