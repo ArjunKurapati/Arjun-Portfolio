@@ -148,6 +148,7 @@ const ProjectSection = ({ category, title, id, showHeader = true }: ProjectSecti
                 genre={project.genre}
                 hasImage={(category === "personal" && !!project.thumbnailImage) || (project.id === "metro-descent" && !!project.thumbnailImage) || (project.id === "just-my-duck" && !!project.thumbnailImage)}
                 imageOnly={true}
+                steamUrl={project.id === "yokai-tales-fox" ? "https://store.steampowered.com/app/2817760/Yokai_Tales_Fox/" : project.id === "metro-descent" ? "https://store.steampowered.com/app/4573570/Echoes_of_Stella/" : undefined}
                 onClick={() => window.dispatchEvent(new CustomEvent('openProject', { detail: { projectId: project.id } }))}
               />
             </div>
