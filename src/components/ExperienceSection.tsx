@@ -6,6 +6,9 @@ const experiences = [
     period: "2026 – Present",
     title: "Level Designer Intern",
     company: "Silkroad Studios",
+    logo: "/images/silkroad%20studios%20timeline%20logo.jpg",
+    website: "https://silkroadstudios.net/",
+    logoLabel: "Silkroad Studios",
     location: "Denmark • Remote",
     description: "Designing parkour-focused levels and traversal spaces, with a focus on player flow, movement routes, encounter design, and gameplay spaces using Unreal Engine.",
   },
@@ -13,6 +16,9 @@ const experiences = [
     period: "2024 – Present",
     title: "Game Design Student (Systems Design Specialization)",
     company: "Futuregames",
+    logo: "/images/futruegames%20timeline%20logo.jpg",
+    website: "https://futuregames.se/pl/",
+    logoLabel: "Futuregames",
     location: "Warsaw, Poland",
     description: "Studying game design with a focus on systems design, technical level design, and gameplay logic. Actively developing solo and team-based projects using Unreal Engine, with emphasis on player flow, mechanics design, and interactive systems.",
   },
@@ -20,15 +26,21 @@ const experiences = [
     period: "2023 – 2024",
     title: "3D Artist",
     company: "Polycrab",
+    logo: "/images/polycrab%20timeline%20logo.jpg",
+    website: "https://www.polycrab.com/",
+    logoLabel: "Polycrab",
     location: "India",
     description: "Created and delivered detailed, optimized 3D product assets for visualization projects. Worked across modeling, texturing, and asset optimization while meeting production deadlines and maintaining visual consistency.",
   },
   {
     period: "2020 – 2023",
-    title: "B.A. (Honours) Visual Arts – Animation & Visual Effects",
+    title: "JNAFAU",
     company: "Creative Multimedia College of Fine Arts",
+    logo: "/images/jawaharlal%20nehru%20architecture%20finearts%20timeline%20logo.png",
+    website: "https://jnafau.ac.in/",
+    logoLabel: "JNAFAU",
     location: "Hyderabad, India",
-    description: "Built a strong foundation in 3D art, animation, and visual storytelling. Developed skills in composition, lighting, and asset creation, which later informed my transition into level design and game development. (Affiliated with Jawaharlal Nehru Architecture and Fine Arts University)",
+    description: "Built a strong foundation in 3D art, animation, and visual storytelling. Developed skills in composition, lighting, and asset creation, which later informed my transition into level design and game development.",
   },
 ];
 
@@ -83,7 +95,18 @@ const ExperienceSection = () => {
                 </div>
 
                 {/* Content */}
-                <div className="group">
+                <div className="group flex items-start gap-3 sm:gap-5">
+                  <a
+                    href={exp.website}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`Visit ${exp.logoLabel} website (opens in a new tab)`}
+                    title={`Visit ${exp.logoLabel} website`}
+                    className="mt-1 flex h-[60px] w-[60px] shrink-0 items-center justify-center overflow-hidden rounded-lg border border-primary/30 bg-white transition-[box-shadow,border-color] duration-300 hover:border-primary/70 hover:shadow-[0_0_12px_hsla(262,83%,58%,0.3)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-reduce:transition-none"
+                  >
+                    <img src={exp.logo} alt={exp.logoLabel + " logo"} width={60} height={60} loading="lazy" decoding="async" className="h-full w-full object-contain" />
+                  </a>
+                  <div className="min-w-0 flex-1">
                   <span className="font-heading text-sm text-primary tracking-wider">
                     {exp.period}
                   </span>
@@ -96,6 +119,7 @@ const ExperienceSection = () => {
                   <p className="font-body text-muted-foreground mt-3 leading-relaxed">
                     {exp.description}
                   </p>
+                  </div>
                 </div>
               </motion.div>
             ))}
