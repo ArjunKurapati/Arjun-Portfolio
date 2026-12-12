@@ -1,3 +1,4 @@
+import { trackEvent } from "@/utils/analytics";
 import { motion, useScroll, useTransform } from "framer-motion";
 import { useState, useEffect } from "react";
 import { Menu, X, ChevronDown } from "lucide-react";
@@ -46,6 +47,7 @@ const Navigation = () => {
   }, []);
 
   const handleNavClick = (link: NavLink) => {
+    if (link.href === "#contact") trackEvent("contact_click", { contact_method: "section" });
     setIsOpen(false);
     setActiveDropdown(null);
     if (link.isExternal) {

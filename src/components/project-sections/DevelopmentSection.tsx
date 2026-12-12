@@ -1,3 +1,4 @@
+import { trackVideoInteraction } from "@/utils/analytics";
 import { DevelopmentSection as DevelopmentSectionType } from "@/data/projects/types";
 import HighlightedText from "./HighlightedText";
 import { registerVideo, unregisterVideo } from "@/utils/videoManager";
@@ -183,6 +184,7 @@ const SabershotProductionVideo = ({
     const video = videoRef.current;
     if (!video || !isVisible) return;
 
+    trackVideoInteraction(video);
     if (video.paused) {
       wasPlayingRef.current = true; // User wants to play - update tracking
       setShowPlayOverlay(false); // Hide overlay immediately
@@ -280,6 +282,7 @@ const DevelopmentSection = ({ section, projectId }: DevelopmentSectionProps) => 
 
     if (!video) return;
 
+    trackVideoInteraction(video);
     if (video.paused) {
       video.dataset.wasPlaying = 'true'; // User wants to play - update tracking
       // Hide overlay immediately

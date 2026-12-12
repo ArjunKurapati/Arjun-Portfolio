@@ -1,3 +1,4 @@
+import { trackVideoInteraction } from "@/utils/analytics";
 import { useRef, useEffect, useState } from "react";
 import { Play } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
@@ -210,6 +211,7 @@ const VideoSection = ({ section, projectId }: VideoSectionProps) => {
     const video = videoRef.current;
     if (!video || !isVisible) return;
 
+    trackVideoInteraction(video);
     if (video.paused) {
       wasPlayingRef.current = true; // User wants to play - update tracking
       setShowPlayOverlay(false); // Hide overlay immediately
