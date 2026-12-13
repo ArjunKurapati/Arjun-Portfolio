@@ -26,3 +26,6 @@
 @media (prefers-reduced-motion: reduce) {
   .silkroad-note .silkroad-pen { stroke-dashoffset: 0; animation: none !important; }
 }
+
+/* Reserve mobile space below the unchanged cover; avoid percentage-height stretching. */
+.silkroad-note-host > .group { height: auto; }

@@ -143,7 +143,7 @@ const ProjectSection = ({ category, title, id, showHeader = true }: ProjectSecti
             }
           `}</style>
           {validProjects.map((project, index) => (
-            <div key={project.id} className={isSingleProject ? `w-full max-w-[400px]${category === "professional" && project.id === "yokai-tales-fox" ? " relative" : ""}` : "w-full"}>
+            <div key={project.id} className={isSingleProject ? `w-full max-w-[400px]${category === "professional" && project.id === "yokai-tales-fox" ? " relative silkroad-note-host" : ""}` : "w-full"}>
               <ProjectCard
                 title={project.title}
                 description={project.description}
