@@ -7,6 +7,8 @@ interface LoadingScreenProps {
   onComplete: () => void;
 }
 
+const BUILD_DURATION = 3000;
+
 const messages = [
   "Initializing World...",
   "Building Geometry...",
@@ -50,7 +52,7 @@ function Greybox({ block, topFill, leftFill, rightFill }: { block: Block; topFil
   const C = project(x + w, y + d, z + h), D = project(x, y + d, z + h);
   const b = project(x + w, y, z), c = project(x + w, y + d, z), e = project(x, y + d, z);
   return (
-    <g className="reconstruction-block" style={{ "--build-delay": delay + "ms" } as CSSProperties}>
+    <g className="reconstruction-block" style={{ "--build-delay": Math.round(delay * 2.35) + "ms" } as CSSProperties}>
       <polygon points={points(D, C, c, e)} fill={leftFill} />
       <polygon points={points(B, C, c, b)} fill={rightFill} />
       <polygon points={points(A, B, C, D)} fill={topFill} />
@@ -111,7 +113,7 @@ function MiniatureLevel() {
 }
 
 const LoadingScreen = ({ onComplete }: LoadingScreenProps) => {
-  const [phase, setPhase] = useState(0);
+  const [progress, setProgress] = useState(0);
   const isPresent = useIsPresent();
   const reducedMotion = useReducedMotion();
   const completeRef = useRef(onComplete);
@@ -119,42 +121,74 @@ const LoadingScreen = ({ onComplete }: LoadingScreenProps) => {
 
   useEffect(() => {
     let finished = false;
+    let mediaReady = false;
+    let buildReady = false;
     let video: HTMLVideoElement | null = null;
-    let timeout: number | undefined;
-    const phaseTimers = [180, 520, 1050].map((ms, i) =>
-      window.setTimeout(() => setPhase(i + 1), ms)
-    );
+    let mediaTimeout: number | undefined;
+    let frame: number | undefined;
+    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    // Allow the short cinematic build on the homepage, while direct
+    // project visits and reduced-motion users retain immediate loading.
+    const duration = window.location.pathname === "/" && !preference.matches ? BUILD_DURATION : 0;
+    const startTime = performance.now();
 
     const finish = () => {
-      if (finished) return;
+      if (finished || !mediaReady || !buildReady) return;
       finished = true;
-      phaseTimers.forEach(window.clearTimeout);
-      if (timeout !== undefined) window.clearTimeout(timeout);
+      if (frame !== undefined) cancelAnimationFrame(frame);
+      if (mediaTimeout !== undefined) window.clearTimeout(mediaTimeout);
+      setProgress(100);
       completeRef.current();
     };
-    // The React page is already mounted. Only the homepage hero's metadata
-    // is a critical media dependency; never wait for the whole video or
-    // for unrelated images. Fast/cache hits leave immediately.
-    const checkReady = () => {
-      if (window.location.pathname !== "/") { finish(); return; }
-      video = document.querySelector<HTMLVideoElement>("#home video");
-      if (!video || video.readyState >= 1 || video.error) { finish(); return; }
-      video.addEventListener("loadedmetadata", finish, { once: true });
-      video.addEventListener("error", finish, { once: true });
-      // Slow or blocked media must not keep visitors on the loader.
-      timeout = window.setTimeout(finish, 1800);
+    const markMediaReady = () => {
+      mediaReady = true;
+      if (mediaTimeout !== undefined) window.clearTimeout(mediaTimeout);
+      finish();
     };
-    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", checkReady, { once: true });
-    else checkReady();
+    const tick = (now: number) => {
+      if (finished) return;
+      const elapsed = now - startTime;
+      if (elapsed >= duration) {
+        buildReady = true;
+        setProgress(99);
+        finish();
+      } else {
+        setProgress(Math.min(99, Math.floor(elapsed / duration * 100)));
+        frame = requestAnimationFrame(tick);
+      }
+    };
+    const checkReady = () => {
+      if (window.location.pathname !== "/" || preference.matches) { markMediaReady(); return; }
+      video = document.querySelector<HTMLVideoElement>("#home video");
+      if (!video || video.readyState >= 1 || video.error) { markMediaReady(); return; }
+      video.addEventListener("loadedmetadata", markMediaReady, { once: true });
+      video.addEventListener("error", markMediaReady, { once: true });
+      // Media loads concurrently with the animation, not after it.
+      mediaTimeout = window.setTimeout(markMediaReady, 1800);
+    };
+    const onPreferenceChange = () => {
+      if (preference.matches) {
+        buildReady = true;
+        markMediaReady();
+      }
+    };
+    preference.addEventListener("change", onPreferenceChange);
+    if (duration === 0) buildReady = true;
+    else frame = requestAnimationFrame(tick);
+    // React is already mounted. Never wait for the full background video.
+    checkReady();
     return () => {
       finished = true;
-      phaseTimers.forEach(window.clearTimeout);
-      if (timeout !== undefined) window.clearTimeout(timeout);
-      document.removeEventListener("DOMContentLoaded", checkReady);
-      video?.removeEventListener("loadedmetadata", finish);
-      video?.removeEventListener("error", finish);
+      if (frame !== undefined) cancelAnimationFrame(frame);
+      if (mediaTimeout !== undefined) window.clearTimeout(mediaTimeout);
+      preference.removeEventListener("change", onPreferenceChange);
+      video?.removeEventListener("loadedmetadata", markMediaReady);
+      video?.removeEventListener("error", markMediaReady);
     };
   }, []);
+
+  const displayedProgress = isPresent ? progress : 100;
+  const phase = displayedProgress >= 100 ? 4 : displayedProgress >= 73 ? 3 : displayedProgress >= 39 ? 2 : displayedProgress >= 13 ? 1 : 0;
 
   return (
     <motion.div
@@ -165,14 +199,22 @@ const LoadingScreen = ({ onComplete }: LoadingScreenProps) => {
       transition={{ duration: reducedMotion ? 0 : 0.28, ease: "easeOut" }}
       style={{ pointerEvents: isPresent ? "auto" : "none" }}
       role="status"
-      aria-live="polite"
-      aria-atomic="true"
+      aria-label="Level reconstruction loading screen"
     >
       <div className="reconstruction-content w-full max-w-lg text-center">
         <h1 className="font-display text-2xl font-bold tracking-[0.18em] text-foreground sm:text-4xl">ARJUN KURAPATI</h1>
         <p className="mt-2 font-heading text-xs tracking-wide text-muted-foreground sm:text-sm">Game Designer &amp; Level Designer</p>
         <MiniatureLevel />
-        <p className="reconstruction-message font-body text-sm tracking-wide text-primary">{messages[isPresent ? phase : 4]}</p>
+        <p className="reconstruction-message font-body text-sm tracking-wide text-primary" aria-live="polite">{messages[phase]}</p>
+        <div className="reconstruction-progress mx-auto mt-4 w-full max-w-[280px]">
+          <div className="flex items-center justify-between font-body text-[11px] tracking-wider text-muted-foreground">
+            <span>RECONSTRUCTING LEVEL</span>
+            <span className="font-heading tabular-nums text-primary">{displayedProgress}%</span>
+          </div>
+          <div className="mt-2 h-1 overflow-hidden rounded-full bg-secondary" role="progressbar" aria-label="Level reconstruction progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={displayedProgress}>
+            <div className="reconstruction-progress-fill h-full rounded-full bg-gradient-to-r from-primary via-violet-400 to-purple-300" style={{ width: displayedProgress + "%" }} />
+          </div>
+        </div>
       </div>
     </motion.div>
   );

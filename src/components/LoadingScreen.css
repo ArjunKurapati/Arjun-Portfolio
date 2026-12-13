@@ -1,4 +1,4 @@
-/* A self-contained SVG reconstruction; the animation never controls readiness. */
+/* Three-second homepage reconstruction runs concurrently with media readiness. */
 .reconstruction-screen {
   background-image: radial-gradient(ellipse at 50% 53%, rgba(115, 72, 170, .09), transparent 58%);
 }
@@ -10,18 +10,18 @@
   overflow: visible;
 }
 .reconstruction-floor {
-  animation: reconstruction-floor-in 180ms ease-out both;
+  animation: reconstruction-floor-in 350ms ease-out both;
 }
 .reconstruction-block {
   transform-box: fill-box;
   transform-origin: center bottom;
-  animation: reconstruction-raise 310ms cubic-bezier(.2,.75,.25,1) var(--build-delay) both;
+  animation: reconstruction-raise 650ms cubic-bezier(.2,.75,.25,1) var(--build-delay) both;
 }
 .reconstruction-flow {
-  animation: reconstruction-light-in 220ms ease-out 620ms both;
+  animation: reconstruction-light-in 400ms ease-out 1450ms both;
 }
 .reconstruction-finish {
-  animation: reconstruction-light-in 260ms ease-out 1050ms both;
+  animation: reconstruction-light-in 500ms ease-out 2350ms both;
 }
 .reconstruction-message {
   min-height: 1.5em;
@@ -38,7 +38,7 @@
   from { opacity: 0; }
   to { opacity: 1; }
 }
-/* Finish the miniature as the loader dissolves, without a forced hold. */
+/* Complete the miniature before the homepage dissolve. */
 .reconstruction-screen[data-ready="true"] :is(.reconstruction-block, .reconstruction-floor, .reconstruction-flow, .reconstruction-finish) {
   animation: none;
   opacity: 1;
@@ -54,3 +54,6 @@
 @media (max-height: 420px) and (orientation: landscape) {
   .reconstruction-level { width: min(100%, 43vh); margin: 0 auto; }
 }
+
+.reconstruction-progress-fill { transition: width 65ms linear; }
+@media (prefers-reduced-motion: reduce) { .reconstruction-progress-fill { transition: none; } }
