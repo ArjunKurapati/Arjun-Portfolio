@@ -2,6 +2,8 @@ import { motion, useInView } from "framer-motion";
 import { useRef, useState, useEffect, Suspense, lazy } from "react";
 import { Gamepad2, Map, Mountain, Compass, Building, Layers } from "lucide-react";
 import ProjectCard from "./ProjectCard";
+import SilkroadHandwrittenNote from "./SilkroadHandwrittenNote";
+import StellaGhostPeek from "./StellaGhostPeek";
 import { projects, getProjectsByCategory, Project } from "@/data/projects";
 
 // Lazy load ProjectModal - only load when needed
@@ -142,7 +144,8 @@ const ProjectSection = ({ category, title, id, showHeader = true }: ProjectSecti
             }
           `}</style>
           {validProjects.map((project, index) => (
-            <div key={project.id} className={isSingleProject ? "w-full max-w-[400px]" : "w-full"}>
+            <div key={project.id} className={isSingleProject ? `w-full max-w-[400px]${category === "professional" && project.id === "yokai-tales-fox" ? " relative silkroad-note-host" : ""}` : project.id === "metro-descent" ? "w-full relative isolate stella-ghost-host" : "w-full"}>
+              {project.id === "metro-descent" && <StellaGhostPeek />}
               <ProjectCard
                 title={project.title}
                 description={project.description}
@@ -159,6 +162,9 @@ const ProjectSection = ({ category, title, id, showHeader = true }: ProjectSecti
                 steamUrl={project.id === "yokai-tales-fox" ? "https://store.steampowered.com/app/2817760/Yokai_Tales_Fox/" : project.id === "metro-descent" ? "https://store.steampowered.com/app/4573570/Echoes_of_Stella/" : undefined}
                 onClick={() => window.dispatchEvent(new CustomEvent('openProject', { detail: { projectId: project.id } }))}
               />
+              {category === "professional" && project.id === "yokai-tales-fox" && (
+                <SilkroadHandwrittenNote visible={isInView} />
+              )}
             </div>
           ))}
         </div>

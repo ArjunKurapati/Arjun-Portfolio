@@ -1,0 +1,43 @@
+.silkroad-note {
+  color: #c7b4ef;
+  width: min(250px, 100%);
+  margin: 12px auto 0;
+  opacity: 0;
+}
+.silkroad-note svg { display: block; width: 100%; height: auto; overflow: visible; }
+.silkroad-note .silkroad-note-desktop { display: none; }
+.silkroad-pen { stroke-dasharray: 1 1; stroke-dashoffset: 1; }
+.silkroad-note[data-draw="true"] .silkroad-pen {
+  animation-name: silkroad-write;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+@keyframes silkroad-write { to { stroke-dashoffset: 0; } }
+/* The last pen stroke finishes at 2.704s. Hold the completed note for
+   five seconds, then fade text and arrow together, once per mount. */
+.silkroad-note[data-draw="true"] {
+  opacity: 1;
+  animation: silkroad-note-fade 650ms ease-in-out 7.704s 1 forwards;
+}
+@keyframes silkroad-note-fade {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+@media (min-width: 1024px) {
+  .silkroad-note {
+    position: absolute;
+    left: calc(100% + 8px);
+    top: -55px;
+    width: 250px;
+    margin: 0;
+  }
+  .silkroad-note .silkroad-note-desktop { display: block; }
+  .silkroad-note .silkroad-note-mobile { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .silkroad-note .silkroad-pen { stroke-dashoffset: 0; animation: none !important; }
+  .silkroad-note[data-draw="true"] { animation: silkroad-note-fade 1ms linear 5s 1 forwards; }
+}
+
+/* Reserve mobile space below the unchanged cover; avoid percentage-height stretching. */
+.silkroad-note-host > .group { height: auto; }

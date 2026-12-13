@@ -1,6 +1,6 @@
 import { motion, useInView } from "framer-motion";
 import { useRef } from "react";
-import profileImage from "@/assets/profile.jpg";
+import SymbioteProfile from "./SymbioteProfile";
 
 const AboutSection = () => {
   const ref = useRef(null);
@@ -30,14 +30,7 @@ const AboutSection = () => {
             animate={isInView ? { opacity: 1, scale: 1 } : {}}
             transition={{ duration: 0.8, delay: 0.2 }}
           >
-            <div className="relative w-full aspect-[3/4] rounded-lg overflow-hidden border border-border/50">
-              <img
-                src={profileImage}
-                alt="Felipe Fleming"
-                className="w-full h-full object-cover"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-background/60 via-transparent to-transparent" />
-            </div>
+            <SymbioteProfile />
             <div className="absolute -bottom-3 -right-3 w-24 h-24 border border-primary/30 rounded-lg -z-10" />
             <div className="absolute -top-3 -left-3 w-16 h-16 border border-primary/20 rounded-lg -z-10" />
           </motion.div>
