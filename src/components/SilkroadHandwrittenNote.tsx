@@ -9,8 +9,8 @@ const SilkroadHandwrittenNote = ({ visible }: { visible: boolean }) => (
   <div className="silkroad-note pointer-events-none select-none" data-draw={visible ? "true" : "false"}>
     <svg viewBox="0 0 250 104" className="silkroad-note-desktop" role="img" aria-label="6 Months of Level Design at Silkroad Studios">
       <g fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round">
-        <path className="silkroad-pen" pathLength="1" d="M50 52 C39 66 26 79 3 75" style={{ animationDelay: "0s", animationDuration: ".43s" }} />
-        <path className="silkroad-pen" pathLength="1" d="M13 67 L3 75 L15 81" style={{ animationDelay: ".43s", animationDuration: ".16s" }} />
+        <path className="silkroad-pen" pathLength="1" d="M50 68 C38 81 21 84 3 75" style={{ animationDelay: "0s", animationDuration: ".43s" }} />
+        <path className="silkroad-pen" pathLength="1" d="M13 70 L3 75 L15 81" style={{ animationDelay: ".43s", animationDuration: ".16s" }} />
         <g transform="translate(14 12) rotate(-4 100 15)">
           {strokes.map((stroke, index) => (
             <path key={index} className="silkroad-pen" pathLength="1" d={stroke.d} transform={`translate(${stroke.x} ${stroke.y}) skewX(-7)`} style={{ animationDelay: `${0.62 + index * STROKE_TIME}s`, animationDuration: `${STROKE_TIME * 1.08}s` }} />
@@ -20,7 +20,7 @@ const SilkroadHandwrittenNote = ({ visible }: { visible: boolean }) => (
     </svg>
     <svg viewBox="0 0 250 83" className="silkroad-note-mobile" role="img" aria-label="6 Months of Level Design at Silkroad Studios">
       <g fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round">
-        <path className="silkroad-pen" pathLength="1" d="M49 25 C40 23 32 14 30 3" style={{ animationDelay: "0s", animationDuration: ".43s" }} />
+        <path className="silkroad-pen" pathLength="1" d="M49 21 C40 20 32 13 30 3" style={{ animationDelay: "0s", animationDuration: ".43s" }} />
         <path className="silkroad-pen" pathLength="1" d="M24 13 L30 3 L39 10" style={{ animationDelay: ".43s", animationDuration: ".16s" }} />
         <g transform="translate(14 33) rotate(-4 100 15)">
           {strokes.map((stroke, index) => (
