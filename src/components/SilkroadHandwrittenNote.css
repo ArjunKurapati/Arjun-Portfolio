@@ -1,0 +1,28 @@
+.silkroad-note {
+  color: #c7b4ef;
+  width: min(250px, 100%);
+  margin: 12px auto 0;
+}
+.silkroad-note svg { display: block; width: 100%; height: auto; overflow: visible; }
+.silkroad-note .silkroad-note-desktop { display: none; }
+.silkroad-pen { stroke-dasharray: 1 1; stroke-dashoffset: 1; }
+.silkroad-note[data-draw="true"] .silkroad-pen {
+  animation-name: silkroad-write;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+@keyframes silkroad-write { to { stroke-dashoffset: 0; } }
+@media (min-width: 1024px) {
+  .silkroad-note {
+    position: absolute;
+    left: calc(100% + 8px);
+    top: -55px;
+    width: 250px;
+    margin: 0;
+  }
+  .silkroad-note .silkroad-note-desktop { display: block; }
+  .silkroad-note .silkroad-note-mobile { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .silkroad-note .silkroad-pen { stroke-dashoffset: 0; animation: none !important; }
+}
