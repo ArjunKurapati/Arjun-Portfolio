@@ -5,7 +5,8 @@ import spidermanImage from "@/assets/profile-spiderman.png";
 
 const RADIUS = 100;
 const TAU = Math.PI * 2;
-const SAMPLE_COUNT = 48;
+const DOT_SPACING = 9;
+const ROW_SPACING = DOT_SPACING * Math.sqrt(3) / 2;
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
 
 type Point = { x: number; y: number };
@@ -33,74 +34,67 @@ const initialState = (): RevealState => ({
   frame: null,
 });
 
-// Continuous angular noise (rather than random per-frame points) gives
-// coherent liquid lobes. The motion vector stretches the trailing edge.
-function boundary(angle: number, time: number, state: RevealState): Point {
-  const wave = 1
-    + 0.17 * Math.sin(3 * angle + time * 1.9 + 0.7)
-    + 0.10 * Math.sin(5 * angle - time * 2.4)
-    + 0.055 * Math.sin(9 * angle + time * 1.3 + 2.2)
-    + 0.025 * Math.sin(15 * angle - time * 2.1);
-  const dx = Math.cos(angle);
-  const dy = Math.sin(angle);
-  const stretch = Math.max(0, dx * state.trail.x + dy * state.trail.y) * 0.48;
-  const radius = Math.max(0, state.radius * wave + stretch * state.radius / RADIUS);
-  return { x: state.center.x + dx * radius, y: state.center.y + dy * radius };
-}
+// Image-space halftone: grid positions never follow the pointer.
+// Only the dot radii change, so the actual photographs stay stationary.
+const smoothstep = (value: number) => {
+  const t = clamp(value, 0, 1);
+  return t * t * (3 - 2 * t);
+};
 
-function organicPath(ctx: CanvasRenderingContext2D, state: RevealState, time: number) {
-  const points = Array.from({ length: SAMPLE_COUNT }, (_, i) =>
-    boundary(i * TAU / SAMPLE_COUNT, time, state)
-  );
-  const midpoint = (a: Point, b: Point) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
-  const start = midpoint(points[points.length - 1], points[0]);
+function halftoneMask(ctx: CanvasRenderingContext2D, state: RevealState, time: number, width: number, height: number) {
+  const { x: cx, y: cy } = state.center;
+  const radius = state.radius;
+  const tailX = state.trail.x * 0.32;
+  const tailY = state.trail.y * 0.32;
+  const reach = radius + Math.hypot(tailX, tailY) + DOT_SPACING;
+  const minRow = Math.max(0, Math.floor((cy - reach) / ROW_SPACING));
+  const maxRow = Math.min(Math.ceil(height / ROW_SPACING), Math.ceil((cy + reach) / ROW_SPACING));
+  ctx.fillStyle = "#fff";
+  ctx.globalAlpha = smoothstep(radius / 12);
   ctx.beginPath();
-  ctx.moveTo(start.x, start.y);
-  points.forEach((p, i) => {
-    const next = midpoint(p, points[(i + 1) % points.length]);
-    ctx.quadraticCurveTo(p.x, p.y, next.x, next.y);
-  });
-  ctx.closePath();
+  // The overlapping inner dots merge into a fully revealed centre.
+  ctx.moveTo(cx + radius * 0.42, cy);
+  ctx.arc(cx, cy, radius * 0.42, 0, TAU);
+  for (let row = minRow; row <= maxRow; row++) {
+    const y = row * ROW_SPACING;
+    const offset = (row % 2) * DOT_SPACING * 0.5;
+    const minCol = Math.max(-1, Math.floor((cx - reach - offset) / DOT_SPACING));
+    const maxCol = Math.min(Math.ceil(width / DOT_SPACING), Math.ceil((cx + reach - offset) / DOT_SPACING));
+    for (let col = minCol; col <= maxCol; col++) {
+      const x = col * DOT_SPACING + offset;
+      const dx = x - cx, dy = y - cy;
+      const direct = Math.hypot(dx, dy);
+      const trail = Math.hypot(dx - tailX, dy - tailY);
+      // A gentle wake stretches the dissolve but leaves the dots anchored.
+      const distance = Math.min(direct, trail + 4) / Math.max(radius, 0.001);
+      const ripple = Math.sin(col * 0.81 + row * 0.56 + time * 2.4) * 0.035
+        + Math.sin(row * 1.31 - col * 0.42 - time * 1.7) * 0.023;
+      const coverage = 1 - smoothstep((distance - 0.48 + ripple * smoothstep((distance - 0.4) / 0.3)) / 0.52);
+      const dotRadius = DOT_SPACING * 0.69 * coverage * Math.min(1, radius / 24);
+      if (dotRadius < 0.18) continue;
+      ctx.moveTo(x + dotRadius, y);
+      ctx.arc(x, y, dotRadius, 0, TAU);
+    }
+  }
+  ctx.fill();
+  ctx.globalAlpha = 1;
 }
 
-// A few tapered, asymmetrical strands grow out of the mask's lobes.
-// Only the strands (not a circular outline) get the dark purple edge tint.
-function drawTendrils(ctx: CanvasRenderingContext2D, state: RevealState, time: number) {
-  const growth = state.radius / RADIUS;
-  const speed = Math.hypot(state.trail.x, state.trail.y);
-  for (let i = 0; i < 5; i++) {
-    const angle = i * TAU / 5 + 0.55 + Math.sin(time * 0.85 + i * 1.7) * 0.30;
-    const dx = Math.cos(angle), dy = Math.sin(angle);
-    const nx = -dy, ny = dx;
-    const edge = boundary(angle, time, state);
-    const pulse = 0.5 + 0.5 * Math.sin(time * 3.1 + i * 2.3);
-    const trailing = Math.max(0, dx * state.trail.x + dy * state.trail.y);
-    const length = (9 + pulse * 19 + trailing * 0.35) * growth;
-    const width = (3.2 + pulse * 2.4 + Math.min(speed, 32) * 0.035) * growth;
-    const bend = Math.sin(time * 2.2 + i * 2.1) * 11 * growth;
-    const bx = edge.x - dx * 11 * growth, by = edge.y - dy * 11 * growth;
-    const tx = edge.x + dx * length + nx * bend, ty = edge.y + dy * length + ny * bend;
-    if (length < 0.5) continue;
-    const grad = ctx.createLinearGradient(bx, by, tx, ty);
-    grad.addColorStop(0, "rgba(8, 5, 14, 0.94)");
-    grad.addColorStop(0.7, "rgba(19, 9, 29, 0.88)");
-    grad.addColorStop(1, "rgba(43, 20, 55, 0.48)");
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.moveTo(bx + nx * width, by + ny * width);
-    ctx.bezierCurveTo(
-      edge.x + nx * width * 1.4, edge.y + ny * width * 1.4,
-      tx - dx * length * 0.35 + nx * width * 0.4, ty - dy * length * 0.35 + ny * width * 0.4,
-      tx, ty
-    );
-    ctx.bezierCurveTo(
-      tx - dx * length * 0.28 - nx * width * 0.3, ty - dy * length * 0.28 - ny * width * 0.3,
-      edge.x - nx * width * 0.9, edge.y - ny * width * 0.9,
-      bx - nx * width, by - ny * width
-    );
-    ctx.closePath();
-    ctx.fill();
-  }
+function tintTransition(ctx: CanvasRenderingContext2D, state: RevealState) {
+  const { x, y } = state.center;
+  const r = state.radius + Math.hypot(state.trail.x, state.trail.y) * 0.32;
+  if (r < 1) return;
+  // Source-atop preserves the mask alpha; colour only exists inside revealed
+  // image pixels, never as an outline or floating decoration.
+  const gradient = ctx.createRadialGradient(x, y, 0, x, y, r);
+  gradient.addColorStop(0, "rgba(117, 67, 207, 0)");
+  gradient.addColorStop(0.49, "rgba(117, 67, 207, 0)");
+  gradient.addColorStop(0.65, "rgba(151, 83, 236, 0.13)");
+  gradient.addColorStop(0.83, "rgba(58, 115, 235, 0.20)");
+  gradient.addColorStop(1, "rgba(65, 216, 235, 0.25)");
+  ctx.globalCompositeOperation = "source-atop";
+  ctx.fillStyle = gradient;
+  ctx.fillRect(x - r - DOT_SPACING, y - r - DOT_SPACING, (r + DOT_SPACING) * 2, (r + DOT_SPACING) * 2);
 }
 
 const SymbioteProfile = () => {
@@ -166,22 +160,15 @@ const SymbioteProfile = () => {
       ctx.globalCompositeOperation = "source-over";
       const time = reduced ? 0 : state.elapsed;
 
-      // Build a feathered alpha mask, then fill it with the fixed cover crop.
-      ctx.fillStyle = "#fff";
-      ctx.shadowColor = "#fff";
-      ctx.shadowBlur = 5 * dpr;
-      organicPath(ctx, state, time);
-      ctx.fill();
-      ctx.shadowBlur = 0;
-      ctx.shadowColor = "transparent";
+      // Use the halftone dots as the actual alpha mask, not decorative particles.
+      halftoneMask(ctx, state, time, width, height);
       ctx.globalCompositeOperation = "source-in";
       const scale = Math.max(width / image.naturalWidth, height / image.naturalHeight);
       const iw = image.naturalWidth * scale, ih = image.naturalHeight * scale;
       ctx.drawImage(image, (width - iw) / 2, (height - ih) / 2, iw, ih);
 
-      // Draw dark tapered edge accents behind the revealed image.
-      ctx.globalCompositeOperation = "destination-over";
-      drawTendrils(ctx, state, time);
+      // Tint only the partially dissolved image dots.
+      tintTransition(ctx, state);
       ctx.globalCompositeOperation = "source-over";
 
       if (!reduced && (state.active || state.radius > 0)) {
@@ -262,12 +249,16 @@ const SymbioteProfile = () => {
   return (
     <div
       className="relative w-full aspect-[3/4] rounded-lg overflow-hidden border border-border/50"
+      style={{ touchAction: "pan-y pinch-zoom" }}
       onPointerEnter={move}
       onPointerMove={move}
       onPointerLeave={leave}
       onPointerDown={touchStart}
       onPointerUp={touchEnd}
-      onPointerCancel={touchEnd}
+      onPointerCancel={(event) => {
+        touchEnd(event);
+        leave();
+      }}
       onLostPointerCapture={touchEnd}
     >
       <img src={profileImage} alt="Arjun Kurapati" loading="eager" decoding="async" draggable={false} className="w-full h-full object-cover" />
