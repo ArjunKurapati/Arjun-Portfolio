@@ -263,3 +263,80 @@
     opacity: 0 !important;
   }
 }
+
+/* Reveal-only reconstruction: three separated bursts synchronized with
+   the original 180ms dissolve + 1170ms aperture. No video transforms. */
+@media (prefers-reduced-motion: no-preference) {
+  .digital-intro[data-reveal="true"]::after {
+    background:
+      linear-gradient(90deg, transparent 12%, #9365cf 32%, #7045a8 67%, transparent 92%),
+      linear-gradient(90deg, transparent 24%, #4896ab 43%, #a14c9d 62%, transparent 83%),
+      linear-gradient(90deg, transparent 7%, #8551bf 29%, #a355b7 73%, transparent 96%),
+      linear-gradient(90deg, transparent 18%, #594084 39%, #527f99 64%, transparent 88%),
+      linear-gradient(90deg, transparent 4%, #72469e 24%, #b077ce 58%, transparent 91%);
+    background-size: 100% 3px, 100% 5px, 100% 2px, 100% 8px, 100% 3px;
+    background-position: 0 33%, 0 44%, 0 51%, 0 62%, 0 71%;
+    background-repeat: no-repeat;
+    animation: reveal-three-bursts 1170ms linear 180ms both;
+  }
+  .digital-intro[data-reveal="true"]::before {
+    animation: reveal-scan-settle 1170ms linear 180ms both;
+  }
+  .digital-intro[data-reveal="true"] .digital-intro-mask i {
+    animation-duration: 1170ms, 1170ms;
+    animation-delay: 180ms, 180ms;
+    animation-timing-function: cubic-bezier(.55,0,.25,1), linear;
+    animation-fill-mode: both, both;
+  }
+  .digital-intro[data-reveal="true"] .digital-intro-mask i:nth-child(1) { animation-name: digital-top, reveal-edge-tear; }
+  .digital-intro[data-reveal="true"] .digital-intro-mask i:nth-child(2) { animation-name: digital-bottom, reveal-edge-tear; }
+  .digital-intro[data-reveal="true"] .digital-intro-mask i:nth-child(3) { animation-name: digital-left, reveal-edge-tear; }
+  .digital-intro[data-reveal="true"] .digital-intro-mask i:nth-child(4) { animation-name: digital-right, reveal-edge-tear; }
+  /* Independent translucent chromatic fringes at the actual mask edges.
+     The mask itself never shifts, avoiding gaps at the viewport boundary. */
+  .digital-intro[data-reveal="true"] .digital-intro-mask i::before,
+  .digital-intro[data-reveal="true"] .digital-intro-mask i::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(90deg, transparent 0%, rgba(71,160,184,.22) 42%, transparent 49%, rgba(169,71,177,.24) 54%, transparent 100%);
+    opacity: 0;
+    animation: reveal-fringe 1170ms linear 180ms both;
+  }
+  .digital-intro[data-reveal="true"] .digital-intro-mask i::after {
+    background: repeating-linear-gradient(0deg, transparent 0 17px, rgba(158,99,214,.18) 17px 19px, transparent 19px 31px);
+    animation: reveal-fringe 1170ms linear 180ms both;
+  }
+}
+@keyframes reveal-three-bursts {
+  0%, 8%, 25%, 34%, 57%, 72%, 95%, 100% { opacity: 0; transform: none; }
+  12% { opacity: .52; transform: translateX(-2%); }
+  17% { opacity: .65; transform: translateX(3%); }
+  21% { opacity: .28; transform: translateX(-1%); }
+  39% { opacity: .58; transform: translateX(4%); }
+  46% { opacity: .38; transform: translateX(-3%); }
+  51% { opacity: .5; transform: translateX(1%); }
+  78% { opacity: .7; transform: translateX(-5%); }
+  84% { opacity: .48; transform: translateX(3%); }
+  90% { opacity: .22; transform: translateX(-1%); }
+}
+@keyframes reveal-edge-tear {
+  0%, 8%, 25%, 34%, 57%, 72%, 95%, 100% { filter: none; }
+  12%, 17% { filter: drop-shadow(5px 0 0 rgba(71,160,184,.55)) drop-shadow(-4px 0 0 rgba(169,71,177,.5)); }
+  39%, 46% { filter: drop-shadow(-7px 0 0 rgba(151,93,217,.55)) drop-shadow(4px 0 0 rgba(71,160,184,.45)); }
+  78%, 84% { filter: drop-shadow(9px 0 0 rgba(169,71,177,.55)) drop-shadow(-6px 0 0 rgba(71,160,184,.5)); }
+}
+@keyframes reveal-fringe {
+  0%, 8%, 25%, 34%, 57%, 72%, 95%, 100% { opacity: 0; transform: none; }
+  12%, 17% { opacity: .8; transform: translateX(-7px); }
+  39%, 46% { opacity: .7; transform: translateX(10px); }
+  78%, 84% { opacity: .9; transform: translateX(-12px); }
+}
+@keyframes reveal-scan-settle {
+  0% { opacity: .4; }
+  25% { opacity: .22; }
+  55% { opacity: .35; }
+  75% { opacity: .18; }
+  100% { opacity: 0; }
+}
