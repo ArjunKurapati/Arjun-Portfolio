@@ -432,7 +432,7 @@ const VideoSection = ({ section, projectId }: VideoSectionProps) => {
               </div>
             )}
             <div
-              className={`absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/85 via-black/45 to-transparent px-2 pb-1 pt-3 text-white transition-opacity duration-[250ms] sm:px-4 motion-reduce:transition-none ${controlsVisible || paused ? "opacity-100" : "opacity-0 pointer-events-none"}`}
+              className={`absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/85 via-black/45 to-transparent px-2 pb-1 pt-3 text-white transition-opacity [transition-duration:250ms] sm:px-4 motion-reduce:transition-none ${controlsVisible || paused ? "opacity-100" : "opacity-0 pointer-events-none"}`}
               onClick={event => event.stopPropagation()}
             >
               <input
