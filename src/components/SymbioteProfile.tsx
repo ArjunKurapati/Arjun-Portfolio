@@ -261,13 +261,13 @@ const SymbioteProfile = () => {
       }}
       onLostPointerCapture={touchEnd}
     >
-      <img src={profileImage} alt="Arjun Kurapati" loading="eager" decoding="async" draggable={false} className="w-full h-full object-cover" />
+      <img src={profileImage} alt="Arjun Kurapati" loading="lazy" decoding="async" draggable={false} className="w-full h-full object-cover" />
       <img
         ref={imageRef}
         src={spidermanImage}
         alt=""
         aria-hidden="true"
-        loading="eager"
+        loading="lazy"
         decoding="async"
         draggable={false}
         onLoad={() => { if (stateRef.current.active) requestFrameRef.current(); }}
