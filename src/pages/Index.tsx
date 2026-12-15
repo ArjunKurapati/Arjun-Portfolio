@@ -95,7 +95,7 @@ const Index = () => {
         className="relative min-h-screen bg-background overflow-x-hidden"
         initial={{ opacity: isLoading ? 0 : 1 }}
         animate={{ opacity: isLoading ? 0 : 1 }}
-        transition={{ duration: 0.3, delay: 0.1 }}
+        transition={{ duration: 0.42, ease: "easeInOut" }}
       >
         {/* Atmospheric overlays */}
         <div className="noise-overlay" />
