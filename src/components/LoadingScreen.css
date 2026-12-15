@@ -15,7 +15,7 @@
 .reconstruction-block {
   transform-box: fill-box;
   transform-origin: center bottom;
-  animation: reconstruction-raise 650ms cubic-bezier(.2,.75,.25,1) var(--build-delay) both;
+  animation: reconstruction-raise 650ms cubic-bezier(.35,0,.2,1) var(--build-delay) both;
 }
 .reconstruction-flow {
   animation: reconstruction-light-in 400ms ease-out 1450ms both;
@@ -31,8 +31,10 @@
   to { opacity: 1; }
 }
 @keyframes reconstruction-raise {
-  from { opacity: 0; transform: scaleY(.015); }
-  to { opacity: 1; transform: scaleY(1); }
+  0% { opacity: 0; transform: scaleY(.015); }
+  24% { opacity: .85; }
+  82% { opacity: 1; transform: scaleY(1.025); }
+  100% { opacity: 1; transform: scaleY(1); }
 }
 @keyframes reconstruction-light-in {
   from { opacity: 0; }
@@ -57,3 +59,58 @@
 
 .reconstruction-progress-fill { transition: width 65ms linear; }
 @media (prefers-reduced-motion: reduce) { .reconstruction-progress-fill { transition: none; } }
+
+/* Polish the original miniature in place: no new geometry or camera engine. */
+.reconstruction-level {
+  transform-origin: 50% 61%;
+  animation: reconstruction-camera 3000ms cubic-bezier(.2,.65,.3,1) both;
+}
+@keyframes reconstruction-camera {
+  0% { transform: translateY(4px) scale(.965); }
+  100% { transform: translateY(0) scale(1); }
+}
+.reconstruction-connection {
+  opacity: 0;
+  animation: reconstruction-connect 420ms ease-out calc(var(--build-delay) + 430ms) both;
+}
+@keyframes reconstruction-connect {
+  0% { opacity: 0; }
+  35% { opacity: .85; }
+  100% { opacity: 0; }
+}
+.reconstruction-route-base {
+  animation: reconstruction-dash 950ms linear 1450ms 1 both;
+}
+@keyframes reconstruction-dash { from { stroke-dashoffset: 18; } to { stroke-dashoffset: 0; } }
+.reconstruction-route-trace {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: reconstruction-trace 850ms cubic-bezier(.35,0,.2,1) 1450ms both;
+}
+@keyframes reconstruction-trace {
+  0% { stroke-dashoffset: 100; opacity: .25; }
+  75% { opacity: .95; }
+  100% { stroke-dashoffset: 0; opacity: .42; }
+}
+.reconstruction-energy {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: reconstruction-pulse 520ms ease-out 2460ms both;
+}
+@keyframes reconstruction-pulse {
+  0% { opacity: 0; transform: scale(.985); }
+  28% { opacity: .65; }
+  100% { opacity: 0; transform: scale(1.065); }
+}
+.reconstruction-message { animation: reconstruction-message-in 180ms ease-out both; }
+@keyframes reconstruction-message-in { from { opacity: .5; } to { opacity: 1; } }
+.reconstruction-screen[data-ready="true"] .reconstruction-level { animation: none; transform: none; }
+.reconstruction-screen[data-ready="true"] .reconstruction-connection,
+.reconstruction-screen[data-ready="true"] .reconstruction-energy { animation: none; opacity: 0; }
+.reconstruction-screen[data-ready="true"] .reconstruction-route-trace { animation: none; stroke-dashoffset: 0; opacity: .42; }
+@media (prefers-reduced-motion: reduce) {
+  .reconstruction-level, .reconstruction-connection, .reconstruction-route-base,
+  .reconstruction-route-trace, .reconstruction-energy, .reconstruction-message { animation: none !important; transform: none !important; }
+  .reconstruction-route-trace { stroke-dashoffset: 0; opacity: .42; }
+}
