@@ -9,12 +9,15 @@ import { useEffect, useRef, useState } from 'react';
 export const useBackButtonHandler = () => {
   const hasHistoryEntry = useRef(false);
   const hasHandledBack = useRef(false);
+  const homeScroll = useRef<number | null>(null);
+  const previousPath = useRef(window.location.pathname);
   const scrollThreshold = 100; // Minimum scroll to trigger back button handling
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   useEffect(() => {
     // Track modal state via custom events
     const handleOpenProject = (event: CustomEvent<{ projectId: string }>) => {
+      if (window.location.pathname === "/") homeScroll.current = window.scrollY;
       setIsModalOpen(true);
       
       // ALWAYS create a history entry when project opens
@@ -25,6 +28,7 @@ export const useBackButtonHandler = () => {
       hasHistoryEntry.current = true;
       hasHandledBack.current = false;
       window.history.pushState({ fromPortfolio: true, type: 'project', projectId: event.detail.projectId }, '', projectUrl);
+      previousPath.current = projectUrl;
     };
 
     const handleCloseProject = () => {
@@ -34,6 +38,7 @@ export const useBackButtonHandler = () => {
       if (window.location.pathname.startsWith('/projects/')) {
         window.history.replaceState(null, '', '/');
       }
+      previousPath.current = window.location.pathname;
       // Don't reset history flags here - they'll be reset when back navigation is handled
       // This allows proper back button behavior even if modal is closed manually
     };
@@ -55,6 +60,8 @@ export const useBackButtonHandler = () => {
 
     // Handle popstate (back button)
     const handlePopState = (event: PopStateEvent) => {
+      const fromProject = previousPath.current.startsWith('/projects/');
+      previousPath.current = window.location.pathname;
       // Check the state we're navigating to
       const state = event.state as { fromPortfolio?: boolean; handled?: boolean; type?: string; projectId?: string } | null;
       
@@ -82,6 +89,20 @@ export const useBackButtonHandler = () => {
       const isPortfolioState = state?.fromPortfolio === true;
       const stateType = state?.type;
       
+      // Returning from a project must preserve the landing position, not
+      // run the separate scroll-based Back-to-top behavior below.
+      if (isNavigatingToLanding && fromProject) {
+        hasHistoryEntry.current = false;
+        hasHandledBack.current = false;
+        const saved = homeScroll.current;
+        if (saved !== null) {
+          requestAnimationFrame(() => {
+            if (window.location.pathname === '/') window.scrollTo({ top: saved, behavior: 'instant' });
+          });
+        }
+        return;
+      }
+
       // If not a portfolio state and we have no history entry, let browser navigate away
       if (!isPortfolioState && !hasHistoryEntry.current) {
         return;

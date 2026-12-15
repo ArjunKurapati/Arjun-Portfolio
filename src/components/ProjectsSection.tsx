@@ -6,6 +6,15 @@ import SilkroadHandwrittenNote from "./SilkroadHandwrittenNote";
 import StellaGhostPeek from "./StellaGhostPeek";
 import { projects, getProjectsByCategory, Project } from "@/data/projects";
 
+// Reuse the same primary gameplay section as the project detail page.
+const getGameplayPreview = (project: Project) => {
+  const sections = project.id === "yokai-tales-fox"
+    ? project.levels?.find(level => level.id === "fishing-village")?.sections
+    : project.sections;
+  const video = sections?.find(section => section.type === "video");
+  return video?.type === "video" ? video.videoUrl : undefined;
+};
+
 // Lazy load ProjectModal - only load when needed
 const ProjectModal = lazy(() => import("./ProjectModal"));
 
@@ -157,13 +166,14 @@ const ProjectSection = ({ category, title, id, showHeader = true }: ProjectSecti
                 genre={project.genre}
                 hasImage={(category === "personal" && !!project.thumbnailImage) || (project.id === "metro-descent" && !!project.thumbnailImage) || (project.id === "just-my-duck" && !!project.thumbnailImage)}
                 imageOnly={true}
+                gameplayPreviewUrl={getGameplayPreview(project)}
                 showItchBadge={Object.prototype.hasOwnProperty.call(itchCardUrls, project.id) || project.id === "sabershot-jack-of-all-blades"}
                 itchUrl={itchCardUrls[project.id]}
                 steamUrl={project.id === "yokai-tales-fox" ? "https://store.steampowered.com/app/2817760/Yokai_Tales_Fox/" : project.id === "metro-descent" ? "https://store.steampowered.com/app/4573570/Echoes_of_Stella/" : undefined}
                 onClick={() => window.dispatchEvent(new CustomEvent('openProject', { detail: { projectId: project.id } }))}
               />
               {category === "professional" && project.id === "yokai-tales-fox" && (
-                <SilkroadHandwrittenNote visible={isInView} />
+                <SilkroadHandwrittenNote />
               )}
             </div>
           ))}

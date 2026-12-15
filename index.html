@@ -2,6 +2,20 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      // Only a fresh document reload of the homepage resets its scroll.
+      // Do not disable restoration for history traversals or project URLs.
+      if (location.pathname === "/" &&
+          (performance.getEntriesByType("navigation")[0]?.type === "reload" ||
+           (!performance.getEntriesByType("navigation").length && performance.navigation?.type === 1))) {
+        window.__portfolioHomeReload = true;
+        if ("scrollRestoration" in history) {
+          window.__portfolioPreviousRestoration = history.scrollRestoration;
+          history.scrollRestoration = "manual";
+        }
+        window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+      }
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Kurapati Arjun – Game & Level Designer</title>
     <meta name="description" content="Portfolio of Kurapati Arjun showcasing level design, gameplay systems, and game projects.">

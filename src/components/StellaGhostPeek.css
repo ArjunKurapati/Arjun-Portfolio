@@ -1,29 +1,13 @@
-/* Echoes of Stella only. No card sizing, hover or pointer behavior changes. */
+/* Only the Echoes of Stella decoration changes. No CSS motion is applied. */
 .stella-ghost-host > .group { z-index: 1; }
 .stella-ghost-scene {
   position: absolute;
   inset: 0;
-  /* The first group card has a 24px minimum left gutter; use the extra
-     outer margin on wide screens without moving or covering other cards. */
+  z-index: 0;
+  pointer-events: none;
   --ghost-size: clamp(40px, calc(62vw - 783px), 180px);
 }
-.stella-ghost-behind {
-  position: absolute;
-  z-index: 0;
-  top: 0;
-  bottom: 0;
-  right: 100%;
-  width: var(--ghost-size);
-  overflow: hidden;
-}
-.stella-ghost-front {
-  position: absolute;
-  z-index: 2;
-  inset: 0;
-  overflow: hidden;
-  border-radius: 0.5rem;
-}
-.stella-ghost-art {
+.stella-ghost-video {
   position: absolute;
   width: var(--ghost-size);
   height: var(--ghost-size);
@@ -31,35 +15,13 @@
   object-fit: contain;
   top: 50%;
   left: 0;
-  transform: translate(0, -50%);
-  transform-origin: 78% 55%;
+  /* Fixed alignment only: the uploaded video supplies all motion. */
+  transform: translate(-78%, -50%);
   opacity: 0;
+  pointer-events: none;
   user-select: none;
 }
-.stella-ghost-behind .stella-ghost-art { left: 100%; }
-/* Crop the existing upper and lower fingers only; preserve original pixels. */
-.stella-ghost-hand-upper { clip-path: inset(26% 14% 57% 74%); }
-.stella-ghost-hand-lower { clip-path: inset(67% 15% 16% 73%); }
-.stella-ghost-scene[data-play="true"] .stella-ghost-art {
-  animation: stella-ghost-peek 6.4s ease-in-out 0.95s 1 both;
-}
-.stella-ghost-scene[data-play="true"] .stella-ghost-hand {
-  animation-name: stella-ghost-peek, stella-ghost-grip;
-}
-@keyframes stella-ghost-peek {
-  0% { transform: translate(0, -50%) rotate(0); opacity: 0; }
-  4% { opacity: 1; }
-  26.5625% { transform: translate(-78%, -50%) rotate(-2deg); opacity: 1; }
-  50% { transform: translate(-78%, -50%) rotate(1.5deg); opacity: 1; }
-  73.4375% { transform: translate(-78%, -50%) rotate(-1deg); opacity: 1; }
-  96% { opacity: 1; }
-  100% { transform: translate(0, -50%) rotate(0); opacity: 0; }
-}
-@keyframes stella-ghost-grip {
-  0%, 21% { opacity: 0; }
-  26.5625%, 73.4375% { opacity: 1; }
-  79%, 100% { opacity: 0; }
-}
+.stella-ghost-video[data-visible="true"] { opacity: 1; }
 @media (prefers-reduced-motion: reduce) {
   .stella-ghost-scene { display: none; }
 }
