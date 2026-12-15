@@ -16,11 +16,9 @@ const StellaGhostPeek = () => {
   const [done, setDone] = useState(false);
   const attempted = useRef(false);
   const stopped = useRef(false);
-  const blockedAudio = useRef(false);
 
   const finish = () => {
     stopped.current = true;
-    blockedAudio.current = false;
     const video = videoRef.current;
     if (video) {
       video.muted = true;
@@ -31,10 +29,6 @@ const StellaGhostPeek = () => {
   };
 
   const onHomepage = () => window.location.pathname === "/" && !document.hidden;
-  const otherAudibleMedia = (video: HTMLVideoElement) =>
-    Array.from(document.querySelectorAll<HTMLMediaElement>("video, audio")).some(
-      media => media !== video && !media.paused && !media.ended && !media.muted && media.volume > 0
-    );
 
   useEffect(() => {
     const video = videoRef.current;
@@ -49,51 +43,19 @@ const StellaGhostPeek = () => {
       finish();
       return;
     }
-    video.volume = 0.35;
-    blockedAudio.current = otherAudibleMedia(video);
-    video.muted = blockedAudio.current;
-    // The embedded Opus track shares the video clock. If audible autoplay
-    // is blocked, retain the original visual playback instead of delaying it.
-    video.play().catch(() => {
-      if (stopped.current || !onHomepage()) { finish(); return; }
-      blockedAudio.current = true;
-      video.muted = true;
-      video.play().catch(finish);
-    });
+    video.muted = true;
+    video.defaultMuted = true;
+    video.play().catch(finish);
   }, [inView, reducedMotion, done]);
 
   useEffect(() => {
     const leave = () => { if (attempted.current && !stopped.current) finish(); };
     const onRoute = () => { if (!onHomepage()) leave(); };
-    const onMedia = (event: Event) => {
-      const video = videoRef.current;
-      if (!video || event.target === video || stopped.current || !attempted.current) return;
-      // Do not interrupt existing music, hero playback or gameplay previews.
-      if (otherAudibleMedia(video)) {
-        video.muted = true;
-        blockedAudio.current = true;
-      }
-    };
-    const retryAudio = (event: Event) => {
-      const video = videoRef.current;
-      if (!event.isTrusted || !video || stopped.current || !blockedAudio.current ||
-          video.paused || video.ended || !onHomepage() || otherAudibleMedia(video)) return;
-      if (event.target instanceof Element &&
-          event.target.closest("a, button, .group.cursor-pointer, [role=button], input, select, textarea")) return;
-      // A genuine interaction may unlock sound for the remaining frames;
-      // never restart or replay the animation.
-      video.volume = 0.35;
-      video.muted = false;
-      blockedAudio.current = false;
-    };
     window.addEventListener("openProject", leave);
     window.addEventListener("popstate", onRoute);
     window.addEventListener("pagehide", leave);
     window.addEventListener("blur", leave);
     document.addEventListener("visibilitychange", onRoute);
-    document.addEventListener("play", onMedia, true);
-    document.addEventListener("volumechange", onMedia, true);
-    document.addEventListener("click", retryAudio);
     return () => {
       const video = videoRef.current;
       if (video) { video.muted = true; video.pause(); }
@@ -102,9 +64,6 @@ const StellaGhostPeek = () => {
       window.removeEventListener("pagehide", leave);
       window.removeEventListener("blur", leave);
       document.removeEventListener("visibilitychange", onRoute);
-      document.removeEventListener("play", onMedia, true);
-      document.removeEventListener("volumechange", onMedia, true);
-      document.removeEventListener("click", retryAudio);
     };
   }, []);
 
@@ -120,6 +79,7 @@ const StellaGhostPeek = () => {
           src={source}
           className="stella-ghost-video"
           data-visible={visible ? "true" : "false"}
+          muted
           playsInline
           preload="auto"
           onLoadedData={() => setMediaReady(true)}
