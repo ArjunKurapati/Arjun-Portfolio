@@ -1,95 +1,24 @@
-.liquid-intro {
-  position: fixed; inset: 0; z-index: 100; overflow: hidden;
-  display: grid; place-items: center; isolation: isolate;
-}
-.liquid-cover {
-  position: absolute; inset: 0;
-  background: radial-gradient(ellipse at 50% 48%, #271b40 0%, #171222 38%, #0b0d10 76%);
-  /* Rounded overlapping lobes form one organic transparent aperture.
-     The underlying hero is never transformed or duplicated. */
-  --liquid-opening: 0px;
-  mask-image: radial-gradient(circle at 49% 50%, transparent 0 var(--liquid-opening), #000 calc(var(--liquid-opening) + 2px)),
-              radial-gradient(circle at 51% 49%, transparent 0 calc(var(--liquid-opening) * .91), #000 calc(var(--liquid-opening) * .91 + 2px)),
-              radial-gradient(circle at 50% 51%, transparent 0 calc(var(--liquid-opening) * .96), #000 calc(var(--liquid-opening) * .96 + 2px));
-  mask-composite: intersect;
-}
-@property --liquid-opening {
-  syntax: "<length>";
-  inherits: false;
-  initial-value: 0px;
-}
-.liquid-intro:not([data-phase="reveal"]) .liquid-cover { mask-image: none; }
-.liquid-defs { position: absolute; pointer-events: none; }
-.liquid-dots-button {
-  position: relative; z-index: 2; width: 112px; height: 72px;
-  display: grid; place-items: center; background: transparent; border: 0;
-  cursor: pointer; border-radius: 20px; touch-action: manipulation;
-}
-.liquid-dots-button:focus-visible { outline: 2px solid #c8adff; outline-offset: 5px; }
-.liquid-dots { position: relative; display: block; width: 100px; height: 36px; filter: url(#intro-goo) drop-shadow(0 0 5px #a881e677); }
-.liquid-dots i {
-  position: absolute; left: 50%; top: 50%; width: 13px; height: 13px;
-  margin: -6.5px; border-radius: 50%; background: #c6aaff;
-  animation: liquid-bounce 1.1s ease-in-out infinite;
-}
-.liquid-dots i:nth-child(1) { --dot-x: -30px; animation-delay: -.24s; }
-.liquid-dots i:nth-child(2) { --dot-x: -10px; animation-delay: -.12s; }
-.liquid-dots i:nth-child(3) { --dot-x: 10px; animation-delay: 0s; }
-.liquid-dots i:nth-child(4) { --dot-x: 30px; animation-delay: .12s; }
-@keyframes liquid-bounce {
-  0%, 100% { transform: translate(var(--dot-x), 0); }
-  50% { transform: translate(var(--dot-x), -10px); }
-}
-.liquid-hint {
-  position: absolute; top: calc(50% + 42px); left: 50%; transform: translateX(-50%);
-  color: #c6aaff; font: 500 12px "DM Sans", sans-serif; letter-spacing: .04em;
-  opacity: 0; transition: opacity .2s; pointer-events: none; white-space: nowrap;
-}
-.liquid-hint[data-visible="true"] { opacity: 1; }
-.liquid-mascot {
-  position: absolute; left: 0; top: 0; width: 64px; height: 64px;
-  z-index: 3; pointer-events: none; will-change: transform;
-}
-.liquid-mascot svg { position: absolute; width: 100%; height: 100%; left: -50%; top: -50%; }
-.liquid-runner, .liquid-finger { transition: opacity 220ms ease, scale 260ms cubic-bezier(.2,.8,.2,1.2), transform 140ms ease; }
-.liquid-finger { opacity: 0; scale: .7; }
-.liquid-mascot[data-near="true"] .liquid-runner { opacity: 0; scale: .65; }
-.liquid-mascot[data-near="true"] .liquid-finger { opacity: 1; scale: 1; }
-.liquid-mascot[data-facing="left"] .liquid-runner { transform: scaleX(-1); }
-.runner-leg, .runner-arm { transform-origin: 32px 43px; }
-.liquid-mascot[data-running="true"] .runner-leg,
-.liquid-mascot[data-running="true"] .runner-arm { animation: runner-stride .23s ease-in-out infinite alternate; }
-.liquid-mascot[data-running="true"] .runner-other { animation-direction: alternate-reverse; }
-@keyframes runner-stride { from { transform: rotate(-23deg); } to { transform: rotate(23deg); } }
-.liquid-intro[data-phase="merging"] .liquid-dots i,
-.liquid-intro[data-phase="reveal"] .liquid-dots i { animation: liquid-merge 320ms cubic-bezier(.5,0,.25,1) both; }
-@keyframes liquid-merge { from { transform: translate(var(--dot-x), 0); } to { transform: translate(0,0) scale(1.8); } }
-.liquid-intro[data-phase="merging"] .liquid-mascot,
-.liquid-intro[data-phase="reveal"] .liquid-mascot,
-.liquid-intro[data-phase="merging"] .liquid-hint,
-.liquid-intro[data-phase="reveal"] .liquid-hint { opacity: 0; transition: opacity 160ms; }
-.liquid-intro[data-phase="reveal"] .liquid-cover { animation: liquid-open 1050ms cubic-bezier(.52,.02,.22,1) both; }
-@keyframes liquid-open {
-  0% { --liquid-opening: 0px; opacity: 1; }
-  28% { --liquid-opening: 13vmax; opacity: 1; }
-  90% { --liquid-opening: 100vmax; opacity: 1; }
-  100% { --liquid-opening: 125vmax; opacity: 0; }
-}
-.liquid-intro[data-phase="reveal"] .liquid-dots-button { opacity: 0; transition: opacity 180ms; }
-@media (hover: none), (pointer: coarse) { .liquid-mascot { display: none; } }
-@media (prefers-reduced-motion: reduce) { .liquid-intro *, .liquid-intro *::before, .liquid-intro *::after { animation: none !important; transition: none !important; } }
-
-/* Mascot expressions and a soft stopping bounce. */
-.runner-body { transform-origin: 32px 57px; animation: runner-idle 1.6s ease-in-out infinite; }
-.runner-eyes { transform-origin: 32px 23px; animation: runner-blink 3.1s linear infinite; }
-.liquid-mascot[data-running="true"] .runner-body { animation: runner-bob .24s ease-in-out infinite alternate; }
-.liquid-mascot[data-landing="true"] .runner-body { animation: runner-land 200ms ease-out both; }
-@keyframes runner-idle { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
-@keyframes runner-blink { 0%, 91%, 97%, 100% { transform: scaleY(1); } 94% { transform: scaleY(.12); } }
-@keyframes runner-bob { from { transform: translateY(0) rotate(-3deg); } to { transform: translateY(-3px) rotate(3deg); } }
-@keyframes runner-land { 0% { transform: scale(1.06,.91); } 55% { transform: translateY(-3px) scale(.98,1.04); } 100% { transform: none; } }
-.liquid-dots-button:hover .liquid-dots { filter: url(#intro-goo) drop-shadow(0 0 8px #c8aaff99); }
-.liquid-intro[data-phase="ready"] .liquid-hint { opacity: .8; }
-@media (prefers-reduced-motion: reduce) {
-  .liquid-intro .runner-body, .liquid-intro .runner-eyes { animation: none !important; }
-}
+.parkour-intro{position:fixed;inset:0;z-index:100;display:grid;place-items:center;overflow:hidden;isolation:isolate;color:#d9c7f7;font-family:"Sora",sans-serif;background:transparent}
+.parkour-backdrop{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,#241a34 0%,#12101b 48%,#09080e 86%);z-index:-1}
+.parkour-content{width:min(850px,88vw);padding:0 14px;transform-origin:89% 45%}
+.parkour-kicker{display:flex;justify-content:space-between;font-size:10px;letter-spacing:.17em;color:#a99ac3;border-bottom:1px solid #8c71b333;padding-bottom:12px}
+.parkour-kicker span:first-child{color:#e1cffb;font-weight:600}
+.parkour-scene{width:100%;height:auto;display:block;overflow:visible;margin:12px 0 0}
+.parkour-stages{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:14px 0;font-size:clamp(9px,1.5vw,13px);letter-spacing:.025em}
+.parkour-stages span{color:#8a7b9c;white-space:nowrap}
+.parkour-stages b{font-size:.78em;font-weight:400;margin-right:3px}
+.parkour-stages [data-state="active"]{color:#e1c7ff;text-shadow:0 0 12px #ac7aff88}
+.parkour-stages [data-state="done"]{color:#bfa0f4}
+.parkour-status{display:flex;align-items:center;gap:16px}
+.parkour-status>span{font-size:clamp(16px,3vw,24px);font-variant-numeric:tabular-nums;min-width:4ch;text-align:right}
+.parkour-track{height:3px;flex:1;background:#a78bd329;overflow:hidden}
+.parkour-track i{display:block;width:100%;height:100%;background:linear-gradient(90deg,#8650ec,#d7b8ff);transform-origin:left;box-shadow:0 0 8px #ac7aff}
+.parkour-sound{position:absolute;right:clamp(16px,4vw,42px);bottom:clamp(16px,4vw,38px);background:#151020;border:1px solid #9877c355;border-radius:5px;padding:8px 12px;color:#c3aedf;font-size:11px;cursor:pointer}
+.parkour-sound:focus-visible{outline:2px solid #d6baff}
+.parkour-intro[data-revealing="true"] .parkour-content{animation:parkour-camera 650ms cubic-bezier(.42,0,.2,1) both}
+.parkour-intro[data-revealing="true"] .parkour-backdrop{animation:parkour-fade 650ms ease both}
+.parkour-intro[data-revealing="true"] .parkour-sound{opacity:0;pointer-events:none}
+@keyframes parkour-camera{0%{opacity:1;transform:scale(1)}45%{opacity:.85}100%{opacity:0;transform:scale(1.75)}}
+@keyframes parkour-fade{0%,18%{opacity:1}100%{opacity:0}}
+@media(max-width:480px){.parkour-content{width:96vw;padding:0 10px}.parkour-kicker{font-size:8px;letter-spacing:.08em}.parkour-stages{gap:3px}.parkour-stages b{display:none}}
+@media(prefers-reduced-motion:reduce){.parkour-intro *{animation:none!important;transition:none!important}}
