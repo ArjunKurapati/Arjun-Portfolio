@@ -1,223 +1,170 @@
-import { motion, useIsPresent, useReducedMotion } from "framer-motion";
-import { useEffect, useId, useRef, useState } from "react";
-import type { CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
 import "./LoadingScreen.css";
 
 interface LoadingScreenProps {
+  onReveal: () => void;
   onComplete: () => void;
 }
 
-const BUILD_DURATION = 3000;
-
-const messages = [
-  "Initializing World...",
-  "Building Geometry...",
-  "Designing Player Flow...",
-  "Finalizing Environment...",
-  "Ready to Explore",
-];
-
-type Block = { x: number; y: number; w: number; d: number; h: number; delay: number; z?: number; accent?: boolean };
-
-// A fixed orthographic isometric projection: no WebGL, video or external assets.
-const project = (x: number, y: number, z = 0) => [250 + (x - y) * 20, 126 + (x + y) * 10 - z * 24];
-const points = (...vertices: number[][]) => vertices.map(v => v.join(",")).join(" ");
-
-const blocks: Block[] = [
-  // Back and left greybox walls with an open doorway and a central lintel.
-  { x: 0.4, y: 0.4, w: 3.3, d: 0.45, h: 3.0, delay: 100 },
-  { x: 5.9, y: 0.4, w: 3.7, d: 0.45, h: 3.0, delay: 160 },
-  { x: 3.7, y: 0.4, w: 2.2, d: 0.45, h: 0.65, z: 2.35, delay: 390 },
-  { x: 0.4, y: 0.85, w: 0.45, d: 3.1, h: 2.4, delay: 220 },
-  { x: 0.4, y: 4.0, w: 0.45, d: 2.0, h: 1.5, delay: 280 },
-  // Elevated traversal platform, side parapet and freestanding pillars.
-  { x: 5.8, y: 1.5, w: 3.6, d: 3.1, h: 1.65, delay: 460, accent: true },
-  { x: 9.0, y: 1.5, w: 0.4, d: 2.6, h: 0.65, z: 1.65, delay: 760 },
-  { x: 2.0, y: 2.5, w: 0.85, d: 0.85, h: 2.2, delay: 380 },
-  { x: 4.1, y: 2.5, w: 0.85, d: 0.85, h: 2.2, delay: 420 },
-  { x: 2.0, y: 2.5, w: 2.95, d: 0.85, h: 0.38, z: 2.2, delay: 710, accent: true },
-  { x: 2.0, y: 6.1, w: 1.6, d: 1.35, h: 0.65, delay: 640 },
-  { x: 2.0, y: 8.0, w: 1.6, d: 0.9, h: 0.28, delay: 720 },
-  // Six solid stair treads climb toward the landing.
-  ...Array.from({ length: 6 }, (_, i): Block => ({
-    x: 6.2, y: 4.6 + i * 0.62, w: 2.5, d: 0.62,
-    h: 1.65 * (6 - i) / 7, delay: 540 + (5 - i) * 65,
-    accent: true,
-  })),
-].sort((a, b) => (a.x + a.w + a.y + a.d) - (b.x + b.w + b.y + b.d) || (a.z || 0) - (b.z || 0));
-
-function Greybox({ block, topFill, leftFill, rightFill }: { block: Block; topFill: string; leftFill: string; rightFill: string }) {
-  const { x, y, w, d, h, z = 0, delay, accent } = block;
-  const A = project(x, y, z + h), B = project(x + w, y, z + h);
-  const C = project(x + w, y + d, z + h), D = project(x, y + d, z + h);
-  const b = project(x + w, y, z), c = project(x + w, y + d, z), e = project(x, y + d, z);
-  return (
-    <g className="reconstruction-block" style={{ "--build-delay": Math.round(delay * 2.35) + "ms" } as CSSProperties}>
-      <polygon points={points(D, C, c, e)} fill={leftFill} />
-      <polygon points={points(B, C, c, b)} fill={rightFill} />
-      <polygon points={points(A, B, C, D)} fill={topFill} />
-      <g fill="none" stroke={accent ? "#b99af8" : "#a18ac8"} strokeOpacity={accent ? 0.78 : 0.48} strokeWidth="0.85" strokeLinejoin="round">
-        <path d={`M${A} L${B} L${C} L${D} Z M${B} L${b} L${c} L${C} M${D} L${e} L${c}`} />
-      </g>
-    </g>
-  );
-}
-
-function MiniatureLevel() {
-  const id = useId().replace(/:/g, "");
-  const fill = (name: string) => `url(#${id}-${name})`;
-  const outline = points(project(0, 0), project(10, 0), project(10, 10), project(0, 10));
-  return (
-    <svg viewBox="0 0 500 350" aria-hidden="true" focusable="false" className="reconstruction-level">
-      <defs>
-        <radialGradient id={id + "-ambient"}>
-          <stop offset="0%" stopColor="#7c3aed" stopOpacity=".20" />
-          <stop offset="100%" stopColor="#7c3aed" stopOpacity="0" />
-        </radialGradient>
-        <linearGradient id={id + "-floor"} x1="0" y1="0" x2="1" y2="1">
-          <stop stopColor="#252039" /><stop offset="1" stopColor="#151220" />
-        </linearGradient>
-        <linearGradient id={id + "-top"} x1="0" y1="0" x2="1" y2="1">
-          <stop stopColor="#aaa8b9" /><stop offset="1" stopColor="#727083" />
-        </linearGradient>
-        <linearGradient id={id + "-left"} x1="0" y1="0" x2="0" y2="1">
-          <stop stopColor="#5f5c72" /><stop offset="1" stopColor="#363344" />
-        </linearGradient>
-        <linearGradient id={id + "-right"} x1="0" y1="0" x2="0" y2="1">
-          <stop stopColor="#7b768e" /><stop offset="1" stopColor="#4a455c" />
-        </linearGradient>
-      </defs>
-      <ellipse cx="250" cy="224" rx="242" ry="124" fill={fill("ambient")} />
-      <g className="reconstruction-floor">
-        <polygon points={points(project(0, 10), project(10, 10), project(10, 10, -0.24), project(0, 10, -0.24))} fill="#211831" />
-        <polygon points={points(project(10, 0), project(10, 10), project(10, 10, -0.24), project(10, 0, -0.24))} fill="#181427" />
-        <polygon points={outline} fill={fill("floor")} stroke="#a78bfa" strokeWidth="1.2" strokeOpacity=".8" />
-        <g stroke="#9166d8" strokeOpacity=".39" strokeWidth=".65">
-          {Array.from({ length: 9 }, (_, i) => i + 1).map(i => (
-            <path key={i} d={`M${project(i, 0)} L${project(i, 10)} M${project(0, i)} L${project(10, i)}`} />
-          ))}
-        </g>
-        <g className="reconstruction-flow" fill="none" stroke="#b79afc" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-          <path d={`M${project(4.8, 9.4, .02)} L${project(4.8, 5.4, .02)} L${project(3.4, 5.4, .02)} L${project(3.4, 3.6, .02)}`} strokeDasharray="4 5" opacity=".85" />
-          <path d={`M${project(3.05, 4.05, .02)} L${project(3.4, 3.6, .02)} L${project(3.75, 4.05, .02)}`} />
-          <circle cx={project(4.8, 9.4)[0]} cy={project(4.8, 9.4)[1]} r="3" fill="#a78bfa" stroke="none" />
-        </g>
-      </g>
-      {blocks.map((block, i) => <Greybox key={i} block={block} topFill={fill("top")} leftFill={fill("left")} rightFill={fill("right")} />)}
-      <g className="reconstruction-finish" fill="none" stroke="#b99af8" strokeWidth="1.2" opacity=".8">
-        <path d={`M${project(5.8, 1.5, 1.67)} L${project(9.4, 1.5, 1.67)} M${project(5.8, 4.6, 1.67)} L${project(9.4, 4.6, 1.67)}`} />
-        <path d={`M${project(0, 0)} L${project(0, 1)} M${project(0, 0)} L${project(1, 0)} M${project(10, 10)} L${project(9, 10)} M${project(10, 10)} L${project(10, 9)}`} strokeWidth="2" />
-      </g>
-    </svg>
-  );
-}
-
-const LoadingScreen = ({ onComplete }: LoadingScreenProps) => {
-  const [progress, setProgress] = useState(0);
-  const isPresent = useIsPresent();
-  const reducedMotion = useReducedMotion();
-  const completeRef = useRef(onComplete);
-  completeRef.current = onComplete;
+const LoadingScreen = ({ onReveal, onComplete }: LoadingScreenProps) => {
+  const [phase, setPhase] = useState<"loading" | "ready" | "merging" | "reveal">("loading");
+  const [near, setNear] = useState(false);
+  const interactive = phase === "loading" || phase === "ready";
+  const mascot = useRef<HTMLDivElement>(null);
+  const dots = useRef<HTMLButtonElement>(null);
+  const target = useRef({ x: 0, y: 0 });
+  const clicked = useRef(false);
+  const startReveal = useRef<() => void>(() => {});
+  const callbacks = useRef({ onReveal, onComplete });
+  callbacks.current = { onReveal, onComplete };
 
   useEffect(() => {
-    let finished = false;
+    let disposed = false;
+    let started = false;
     let mediaReady = false;
-    let buildReady = false;
-    let video: HTMLVideoElement | null = null;
-    let mediaTimeout: number | undefined;
-    let frame: number | undefined;
+    let timeReady = false;
+    let fallback = 0, minimum = 0, auto = 0, merge = 0, finish = 0;
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
-    // Allow the short cinematic build on the homepage, while direct
-    // project visits and reduced-motion users retain immediate loading.
-    const duration = window.location.pathname === "/" && !preference.matches ? BUILD_DURATION : 0;
-    const startTime = performance.now();
-
-    const finish = () => {
-      if (finished || !mediaReady || !buildReady) return;
-      finished = true;
-      if (frame !== undefined) cancelAnimationFrame(frame);
-      if (mediaTimeout !== undefined) window.clearTimeout(mediaTimeout);
-      setProgress(100);
-      completeRef.current();
+    const video = document.querySelector<HTMLVideoElement>("#home video");
+    const complete = () => {
+      if (disposed) return;
+      callbacks.current.onReveal();
+      callbacks.current.onComplete();
     };
-    const markMediaReady = () => {
-      mediaReady = true;
-      if (mediaTimeout !== undefined) window.clearTimeout(mediaTimeout);
-      finish();
+    const launch = () => {
+      if (disposed || started || !mediaReady || !timeReady) return;
+      started = true;
+      window.clearTimeout(auto);
+      if (preference.matches) { complete(); return; }
+      setPhase("merging");
+      merge = window.setTimeout(() => {
+        if (disposed) return;
+        callbacks.current.onReveal();
+        setPhase("reveal");
+        finish = window.setTimeout(complete, 1050);
+      }, 320);
     };
-    const tick = (now: number) => {
-      if (finished) return;
-      const elapsed = now - startTime;
-      if (elapsed >= duration) {
-        buildReady = true;
-        setProgress(99);
-        finish();
-      } else {
-        setProgress(Math.min(99, Math.floor(elapsed / duration * 100)));
-        frame = requestAnimationFrame(tick);
-      }
+    startReveal.current = launch;
+    const ready = () => {
+      if (disposed || started || !timeReady || !mediaReady) return;
+      setPhase("ready");
+      if (clicked.current) launch();
+      else if (!auto) auto = window.setTimeout(launch, 2600);
     };
-    const checkReady = () => {
-      if (window.location.pathname !== "/" || preference.matches) { markMediaReady(); return; }
-      video = document.querySelector<HTMLVideoElement>("#home video");
-      if (!video || video.readyState >= 1 || video.error) { markMediaReady(); return; }
-      video.addEventListener("loadedmetadata", markMediaReady, { once: true });
-      video.addEventListener("error", markMediaReady, { once: true });
-      // Media loads concurrently with the animation, not after it.
-      mediaTimeout = window.setTimeout(markMediaReady, 1800);
+    const media = () => { mediaReady = true; window.clearTimeout(fallback); ready(); };
+    const skip = () => {
+      if (!preference.matches || disposed) return;
+      started = true;
+      complete();
     };
-    const onPreferenceChange = () => {
-      if (preference.matches) {
-        buildReady = true;
-        markMediaReady();
-      }
-    };
-    preference.addEventListener("change", onPreferenceChange);
-    if (duration === 0) buildReady = true;
-    else frame = requestAnimationFrame(tick);
-    // React is already mounted. Never wait for the full background video.
-    checkReady();
+    if (preference.matches) { complete(); return; }
+    preference.addEventListener("change", skip);
+    if (!video || video.readyState >= 2 || video.error) media();
+    else {
+      video.addEventListener("loadeddata", media, { once: true });
+      video.addEventListener("canplay", media, { once: true });
+      video.addEventListener("error", media, { once: true });
+      fallback = window.setTimeout(media, 7000);
+    }
+    minimum = window.setTimeout(() => { timeReady = true; ready(); }, 1350);
     return () => {
-      finished = true;
-      if (frame !== undefined) cancelAnimationFrame(frame);
-      if (mediaTimeout !== undefined) window.clearTimeout(mediaTimeout);
-      preference.removeEventListener("change", onPreferenceChange);
-      video?.removeEventListener("loadedmetadata", markMediaReady);
-      video?.removeEventListener("error", markMediaReady);
+      disposed = true;
+      [fallback, minimum, auto, merge, finish].forEach(id => window.clearTimeout(id));
+      preference.removeEventListener("change", skip);
+      video?.removeEventListener("loadeddata", media);
+      video?.removeEventListener("canplay", media);
+      video?.removeEventListener("error", media);
     };
   }, []);
 
-  const displayedProgress = isPresent ? progress : 100;
-  const phase = displayedProgress >= 100 ? 4 : displayedProgress >= 73 ? 3 : displayedProgress >= 39 ? 2 : displayedProgress >= 13 ? 1 : 0;
+  useEffect(() => {
+    if (!interactive) return;
+    const media = window.matchMedia("(hover: hover) and (pointer: fine)");
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (!media.matches || reduced.matches) return;
+    let frame = 0;
+    let x = window.innerWidth * .5 - 120, y = window.innerHeight * .5 + 90;
+    target.current = { x, y };
+    let previous = performance.now();
+    let vx = 0, vy = 0;
+    let facing = "right";
+    let wasRunning = false;
+    let landingUntil = 0;
+    const move = (event: PointerEvent) => {
+      if (event.pointerType !== "mouse") return;
+      const rect = dots.current?.getBoundingClientRect();
+      if (!rect) return;
+      const close = Math.hypot(event.clientX - (rect.left + rect.width / 2), event.clientY - (rect.top + rect.height / 2)) < 110;
+      setNear(close);
+      target.current = close
+        ? { x: rect.left + rect.width / 2, y: rect.bottom + 12 }
+        : { x: Math.max(30, Math.min(window.innerWidth - 30, event.clientX - 26)), y: Math.max(30, Math.min(window.innerHeight - 30, event.clientY + 30)) };
+    };
+    const tick = (now: number) => {
+      const dt = Math.min(40, now - previous);
+      previous = now;
+      const dx = target.current.x - x, dy = target.current.y - y;
+      const distance = Math.hypot(dx, dy);
+      const speed = Math.min(.85, distance * .012);
+      const easing = 1 - Math.exp(-dt / 85);
+      vx += ((distance > .5 ? dx / distance * speed : 0) - vx) * easing;
+      vy += ((distance > .5 ? dy / distance * speed : 0) - vy) * easing;
+      if (distance < 1.5 && Math.hypot(vx, vy) < .06) { x = target.current.x; y = target.current.y; vx = 0; vy = 0; }
+      else { x += vx * dt; y += vy * dt; }
+      x = Math.max(30, Math.min(window.innerWidth - 30, x));
+      y = Math.max(30, Math.min(window.innerHeight - 30, y));
+      const running = Math.hypot(vx, vy) > .09;
+      if (running && Math.abs(vx) > .045) facing = vx < 0 ? "left" : "right";
+      if (wasRunning && !running) landingUntil = now + 200;
+      wasRunning = running;
+      if (mascot.current) {
+        mascot.current.style.transform = "translate3d(" + x + "px," + y + "px,0)";
+        mascot.current.dataset.running = String(running);
+        mascot.current.dataset.facing = facing;
+        mascot.current.dataset.landing = String(now < landingUntil);
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    window.addEventListener("pointermove", move, { passive: true });
+    frame = requestAnimationFrame(tick);
+    return () => { window.removeEventListener("pointermove", move); cancelAnimationFrame(frame); };
+  }, [interactive]);
 
+  const activate = () => { clicked.current = true; startReveal.current(); };
   return (
-    <motion.div
-      className="reconstruction-screen fixed inset-0 z-[100] flex items-center justify-center overflow-hidden bg-background px-5"
-      data-ready={!isPresent ? "true" : "false"}
-      initial={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: reducedMotion ? 0 : 0.28, ease: "easeOut" }}
-      style={{ pointerEvents: isPresent ? "auto" : "none" }}
-      role="status"
-      aria-label="Level reconstruction loading screen"
-    >
-      <div className="reconstruction-content w-full max-w-lg text-center">
-        <h1 className="font-display text-2xl font-bold tracking-[0.18em] text-foreground sm:text-4xl">ARJUN KURAPATI</h1>
-        <p className="mt-2 font-heading text-xs tracking-wide text-muted-foreground sm:text-sm">Game Designer &amp; Level Designer</p>
-        <MiniatureLevel />
-        <p className="reconstruction-message font-body text-sm tracking-wide text-primary" aria-live="polite">{messages[phase]}</p>
-        <div className="reconstruction-progress mx-auto mt-4 w-full max-w-[280px]">
-          <div className="flex items-center justify-between font-body text-[11px] tracking-wider text-muted-foreground">
-            <span>RECONSTRUCTING LEVEL</span>
-            <span className="font-heading tabular-nums text-primary">{displayedProgress}%</span>
-          </div>
-          <div className="mt-2 h-1 overflow-hidden rounded-full bg-secondary" role="progressbar" aria-label="Level reconstruction progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={displayedProgress}>
-            <div className="reconstruction-progress-fill h-full rounded-full bg-gradient-to-r from-primary via-violet-400 to-purple-300" style={{ width: displayedProgress + "%" }} />
-          </div>
-        </div>
+    <div className="reconstruction-screen liquid-intro" data-phase={phase}>
+      <div className="liquid-cover" aria-hidden="true" />
+      <svg className="liquid-defs" aria-hidden="true" width="0" height="0">
+        <defs><filter id="intro-goo" x="-50%" y="-100%" width="200%" height="300%"><feGaussianBlur in="SourceGraphic" stdDeviation="3" result="blur"/><feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 20 -8"/></filter></defs>
+      </svg>
+      <button ref={dots} className="liquid-dots-button" onClick={activate} aria-label={phase === "loading" ? "Loading portfolio, click to enter when ready" : "Enter portfolio"} disabled={phase === "merging" || phase === "reveal"}>
+        <span className="liquid-dots" aria-hidden="true"><i/><i/><i/><i/></span>
+      </button>
+      <span className="liquid-hint" data-visible={phase === "ready" ? "true" : "false"} aria-hidden="true">Click the dots</span>
+      <div ref={mascot} className="liquid-mascot" data-near={near ? "true" : "false"} aria-hidden="true">
+        <svg className="liquid-runner" viewBox="0 0 64 64" fill="none">
+          <defs><linearGradient id="runner-shell" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#e2ceff"/><stop offset="1" stopColor="#9364de"/></linearGradient><linearGradient id="runner-visor" x1="0" y1="0" x2="0" y2="1"><stop stopColor="#322446"/><stop offset="1" stopColor="#171225"/></linearGradient></defs>
+          <ellipse cx="32" cy="60" rx="17" ry="3" fill="#0a0714" opacity=".55"/>
+          <g className="runner-body">
+            <path d="M31 10V5L37 3" stroke="#c6a6ff" strokeWidth="2.5" strokeLinecap="round"/><circle cx="38" cy="3" r="2.8" fill="#e5d5ff"/>
+            <rect x="13" y="13" width="5" height="13" rx="2.5" fill="#8960cc"/>
+            <rect x="46" y="13" width="5" height="13" rx="2.5" fill="#8960cc"/>
+            <rect x="16" y="8" width="32" height="28" rx="12" fill="url(#runner-shell)" stroke="#eadbff" strokeWidth="1.3"/>
+            <path d="M21 16Q25 11 34 12" stroke="#f2e6ff" strokeWidth="2" strokeLinecap="round" opacity=".7"/>
+            <rect x="21" y="16" width="24" height="15" rx="7" fill="url(#runner-visor)"/>
+            <g className="runner-eyes" fill="#d8f5ff"><rect x="26" y="20" width="4" height="6" rx="2"/><rect x="35" y="20" width="4" height="6" rx="2"/></g>
+            <path d="M31 28Q33 29.5 35 28" stroke="#d3baff" strokeWidth="1.1" strokeLinecap="round"/>
+            <rect x="23" y="35" width="19" height="15" rx="6" fill="url(#runner-shell)" stroke="#bda0ec" strokeWidth="1"/>
+            <path d="M29 40h7l-3.5 5Z" fill="#eee1ff"/>
+            <path className="runner-arm" d="M23 39L16 46" stroke="#bca0f4" strokeWidth="5" strokeLinecap="round"/>
+            <path className="runner-arm runner-other" d="M42 39L49 46" stroke="#bca0f4" strokeWidth="5" strokeLinecap="round"/>
+            <path className="runner-leg" d="M28 49L23 57H18" stroke="#d8c4ff" strokeWidth="5" strokeLinecap="round"/>
+            <path className="runner-leg runner-other" d="M37 49L42 57H47" stroke="#d8c4ff" strokeWidth="5" strokeLinecap="round"/>
+          </g>
+        </svg>
+        <svg className="liquid-finger" viewBox="0 0 48 48" fill="none"><path d="M19 24V9a4 4 0 0 1 8 0v13l3-3 5 3 5 5v8c0 7-5 10-11 10h-6c-4 0-7-3-10-7l-6-9a4 4 0 0 1 6-5l6 6" fill="#c9adff" stroke="#f0e5ff" strokeWidth="2" strokeLinejoin="round"/><path d="M23 1V3M11 7l4 3M35 7l-4 3" stroke="#c9adff" strokeWidth="2" strokeLinecap="round"/></svg>
       </div>
-    </motion.div>
+    </div>
   );
 };
-
 export default LoadingScreen;

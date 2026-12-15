@@ -49,6 +49,7 @@ const ProjectModal = ({ project, onClose }: ProjectModalProps) => {
   useEffect(() => {
     const handleEscape = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
+        if (document.fullscreenElement || document.querySelector('[data-project-video-fullscreen="true"]')) return;
         // Check if lightbox is open - if so, let it handle ESC first
         const lightbox = document.querySelector('[data-lightbox-open="true"]');
         if (!lightbox) {

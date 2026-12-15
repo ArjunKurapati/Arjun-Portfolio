@@ -13,15 +13,18 @@ import ThemeToggle from "@/components/ThemeToggle";
 import { useBackButtonHandler } from "@/hooks/useBackButtonHandler";
 
 import { Helmet } from "react-helmet-async";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 
 type RefreshWindow = Window & {
   __portfolioHomeReload?: boolean;
   __portfolioPreviousRestoration?: ScrollRestoration;
 };
 
+let introCompleted = false;
+
 const Index = () => {
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(() => window.location.pathname === "/" && !introCompleted);
+  const [isRevealing, setIsRevealing] = useState(false);
   const refreshWindow = window as RefreshWindow;
 
   useLayoutEffect(() => {
@@ -41,6 +44,7 @@ const Index = () => {
         history.scrollRestoration = refreshWindow.__portfolioPreviousRestoration ?? "auto";
       }
     }
+    introCompleted = true;
     setIsLoading(false);
   };
   
@@ -83,16 +87,12 @@ const Index = () => {
       </Helmet>
 
       {/* Loading screen */}
-      <AnimatePresence>
-        {isLoading && <LoadingScreen onComplete={completeLoading} />}
-      </AnimatePresence>
+      {isLoading && <LoadingScreen onReveal={() => setIsRevealing(true)} onComplete={completeLoading} />}
 
       {/* Main content */}
       <motion.div 
         className="relative min-h-screen bg-background overflow-x-hidden"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: isLoading ? 0 : 1 }}
-        transition={{ duration: 0.3, delay: 0.1 }}
+        initial={false}
       >
         {/* Atmospheric overlays */}
         <div className="noise-overlay" />
@@ -100,12 +100,12 @@ const Index = () => {
         <div className="scan-lines" />
         
         {/* Navigation */}
-        <Navigation />
+        <Navigation introReady={!isLoading} />
         
         {/* Main content */}
         <main className="pt-16">
           <div id="home">
-            <HeroSection isLoading={isLoading} />
+            <HeroSection isLoading={isLoading && !isRevealing} introReady={!isLoading} />
           </div>
           
           <HomeSkillsSection />

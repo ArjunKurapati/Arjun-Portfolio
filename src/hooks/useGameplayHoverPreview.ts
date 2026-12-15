@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PointerEvent } from "react";
 
-const HOVER_DELAY = 4000;
+const HOVER_DELAY = 2500;
 const FADE_DURATION = 300;
 let activeStop: (() => void) | null = null;
 
@@ -59,7 +59,7 @@ export function useGameplayHoverPreview(url?: string) {
       window.clearTimeout(releaseTimer.current);
       video.muted = true;
       video.loop = true;
-      // No source attribute is set until the complete four-second hover.
+      // No source attribute is set until the complete 2.5-second hover.
       video.src = url;
       video.play().catch(() => {
         if (generation.current === token) stop();
