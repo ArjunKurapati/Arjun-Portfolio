@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { useId } from "react";
+import { useEffect, useId, useRef } from "react";
 import { useGameplayHoverPreview } from "@/hooks/useGameplayHoverPreview";
 import { ExternalLink } from "lucide-react";
 
@@ -66,6 +66,31 @@ const ProjectCard = ({
 }: ProjectCardProps) => {
   const steamGradientId = useId();
   const preview = useGameplayHoverPreview(imageOnly ? gameplayPreviewUrl : undefined);
+  const progressFill = useRef<HTMLDivElement>(null);
+
+  // Observe the existing video clock without changing playback or hover logic.
+  useEffect(() => {
+    if (!preview.visible) return;
+    const video = preview.videoRef.current;
+    const fill = progressFill.current;
+    if (!video || !fill) return;
+
+    let frame = 0;
+    const update = () => {
+      const duration = video.duration;
+      const ratio = Number.isFinite(duration) && duration > 0
+        ? Math.min(1, Math.max(0, video.currentTime / duration))
+        : 0;
+      fill.style.transform = `scaleX(${ratio})`;
+      frame = window.requestAnimationFrame(update);
+    };
+    update();
+    return () => {
+      window.cancelAnimationFrame(frame);
+      fill.style.transform = "scaleX(0)";
+    };
+  }, [preview.visible, preview.videoRef]);
+
   // Image-only mode: render all cards as image-only (for landing page)
   if (imageOnly) {
     return (
@@ -141,6 +166,19 @@ const ProjectCard = ({
               onError={preview.stop}
               className={`pointer-events-none absolute inset-0 z-[1] h-full w-full object-cover object-center transition-opacity duration-300 motion-reduce:transition-none ${preview.visible ? "opacity-100" : "opacity-0"}`}
             />
+          )}
+
+          {gameplayPreviewUrl && preview.visible && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 bottom-0 z-[11] h-[3px] overflow-hidden bg-gray-400/40"
+            >
+              <div
+                ref={progressFill}
+                className="h-full w-full origin-left bg-gradient-to-r from-violet-600 to-purple-400"
+                style={{ transform: "scaleX(0)" }}
+              />
+            </div>
           )}
 
           {steamUrl ? (
