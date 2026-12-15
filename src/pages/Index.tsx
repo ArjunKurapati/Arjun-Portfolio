@@ -13,7 +13,7 @@ import ThemeToggle from "@/components/ThemeToggle";
 import { useBackButtonHandler } from "@/hooks/useBackButtonHandler";
 
 import { Helmet } from "react-helmet-async";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 
 type RefreshWindow = Window & {
   __portfolioHomeReload?: boolean;
@@ -24,7 +24,6 @@ let introCompleted = false;
 
 const Index = () => {
   const [isLoading, setIsLoading] = useState(() => window.location.pathname === "/" && !introCompleted);
-  const [isRevealing, setIsRevealing] = useState(false);
   const refreshWindow = window as RefreshWindow;
 
   useLayoutEffect(() => {
@@ -87,12 +86,16 @@ const Index = () => {
       </Helmet>
 
       {/* Loading screen */}
-      {isLoading && <LoadingScreen onReveal={() => setIsRevealing(true)} onComplete={completeLoading} />}
+      <AnimatePresence>
+        {isLoading && <LoadingScreen onComplete={completeLoading} />}
+      </AnimatePresence>
 
       {/* Main content */}
       <motion.div 
         className="relative min-h-screen bg-background overflow-x-hidden"
-        initial={false}
+        initial={{ opacity: isLoading ? 0 : 1 }}
+        animate={{ opacity: isLoading ? 0 : 1 }}
+        transition={{ duration: 0.3, delay: 0.1 }}
       >
         {/* Atmospheric overlays */}
         <div className="noise-overlay" />
@@ -100,12 +103,12 @@ const Index = () => {
         <div className="scan-lines" />
         
         {/* Navigation */}
-        <Navigation introReady={!isLoading} />
+        <Navigation />
         
         {/* Main content */}
         <main className="pt-16">
           <div id="home">
-            <HeroSection isLoading={isLoading && !isRevealing} introReady={!isLoading} />
+            <HeroSection isLoading={isLoading} />
           </div>
           
           <HomeSkillsSection />
