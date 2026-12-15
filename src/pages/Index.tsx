@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useLayoutEffect } from "react";
 import Navigation from "@/components/Navigation";
 import HeroSection from "@/components/HeroSection";
 import HomeSkillsSection from "@/components/HomeSkillsSection";
@@ -15,8 +15,34 @@ import { useBackButtonHandler } from "@/hooks/useBackButtonHandler";
 import { Helmet } from "react-helmet-async";
 import { motion, AnimatePresence } from "framer-motion";
 
+type RefreshWindow = Window & {
+  __portfolioHomeReload?: boolean;
+  __portfolioPreviousRestoration?: ScrollRestoration;
+};
+
 const Index = () => {
   const [isLoading, setIsLoading] = useState(true);
+  const refreshWindow = window as RefreshWindow;
+
+  useLayoutEffect(() => {
+    if (refreshWindow.__portfolioHomeReload && window.location.pathname === "/") {
+      window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    }
+  }, []);
+
+  const completeLoading = () => {
+    if (refreshWindow.__portfolioHomeReload) {
+      if (window.location.pathname === "/") {
+        // Reset while the loading overlay is still visible.
+        window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+      }
+      refreshWindow.__portfolioHomeReload = false;
+      if ("scrollRestoration" in history) {
+        history.scrollRestoration = refreshWindow.__portfolioPreviousRestoration ?? "auto";
+      }
+    }
+    setIsLoading(false);
+  };
   
   // Handle browser back button
   useBackButtonHandler();
@@ -58,7 +84,7 @@ const Index = () => {
 
       {/* Loading screen */}
       <AnimatePresence>
-        {isLoading && <LoadingScreen onComplete={() => setIsLoading(false)} />}
+        {isLoading && <LoadingScreen onComplete={completeLoading} />}
       </AnimatePresence>
 
       {/* Main content */}
