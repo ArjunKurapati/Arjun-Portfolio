@@ -1,5 +1,6 @@
 import { motion } from "framer-motion";
 import { useId } from "react";
+import { useGameplayHoverPreview } from "@/hooks/useGameplayHoverPreview";
 import { ExternalLink } from "lucide-react";
 
 interface ProjectCardProps {
@@ -14,6 +15,7 @@ interface ProjectCardProps {
   genre?: string;
   hasImage?: boolean;
   imageOnly?: boolean;
+  gameplayPreviewUrl?: string;
   steamUrl?: string;
   showItchBadge?: boolean;
   itchUrl?: string;
@@ -57,11 +59,13 @@ const ProjectCard = ({
   genre,
   hasImage = false,
   imageOnly = false,
+  gameplayPreviewUrl,
   steamUrl,
   showItchBadge = false,
   itchUrl,
 }: ProjectCardProps) => {
   const steamGradientId = useId();
+  const preview = useGameplayHoverPreview(imageOnly ? gameplayPreviewUrl : undefined);
   // Image-only mode: render all cards as image-only (for landing page)
   if (imageOnly) {
     return (
@@ -75,7 +79,13 @@ const ProjectCard = ({
           y: -5,
           transition: { duration: 0.3 } 
         }}
-        onClick={onClick}
+        onPointerEnter={preview.enter}
+        onPointerLeave={preview.stop}
+        onPointerCancel={preview.stop}
+        onClick={(event) => {
+          preview.stop();
+          onClick?.();
+        }}
       >
         {/* Image container with border and glow */}
         <div className="relative rounded-lg overflow-hidden border border-primary/30 group-hover:border-primary/60 transition-all duration-300 group-hover:shadow-[0_0_30px_hsla(262,83%,58%,0.3)] h-full">
@@ -108,6 +118,23 @@ const ProjectCard = ({
                 </div>
               </div>
             </div>
+          )}
+
+          {gameplayPreviewUrl && (
+            <video
+              ref={preview.videoRef}
+              aria-hidden="true"
+              tabIndex={-1}
+              muted
+              loop
+              playsInline
+              preload="none"
+              disablePictureInPicture
+              disableRemotePlayback
+              onPlaying={preview.show}
+              onError={preview.stop}
+              className={`pointer-events-none absolute inset-0 z-[1] h-full w-full object-cover object-center transition-opacity duration-300 motion-reduce:transition-none ${preview.visible ? "opacity-100" : "opacity-0"}`}
+            />
           )}
 
           {steamUrl ? (
