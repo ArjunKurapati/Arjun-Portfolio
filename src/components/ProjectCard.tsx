@@ -69,6 +69,15 @@ const ProjectCard = ({
   // Image-only mode: render all cards as image-only (for landing page)
   if (imageOnly) {
     return (
+      <div
+        className="relative group h-full"
+        onPointerEnter={preview.enter}
+        onPointerLeave={(event) => {
+          if (event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)) return;
+          preview.stop();
+        }}
+        onPointerCancel={preview.stop}
+      >
       <motion.div
         className="relative group cursor-pointer h-full"
         initial={{ opacity: 0, y: 40 }}
@@ -79,9 +88,6 @@ const ProjectCard = ({
           y: -5,
           transition: { duration: 0.3 } 
         }}
-        onPointerEnter={preview.enter}
-        onPointerLeave={preview.stop}
-        onPointerCancel={preview.stop}
         onClick={(event) => {
           preview.stop();
           onClick?.();
@@ -173,6 +179,7 @@ const ProjectCard = ({
           )}
         </div>
       </motion.div>
+      </div>
     );
   }
 
