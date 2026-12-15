@@ -23,7 +23,7 @@ const navLinks: NavLink[] = [
   { label: "Contact", href: "#contact" },
 ];
 
-const Navigation = ({ introReady = true }: { introReady?: boolean }) => {
+const Navigation = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [hasScrolled, setHasScrolled] = useState(false);
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
@@ -84,8 +84,8 @@ const Navigation = ({ introReady = true }: { introReady?: boolean }) => {
       <motion.nav
         className="fixed top-0 left-0 right-0 z-50 px-6 py-4"
         initial={{ y: -100 }}
-        animate={{ y: introReady ? 0 : -100 }}
-        transition={{ duration: 0.4 }}
+        animate={{ y: 0 }}
+        transition={{ duration: 0.8, delay: 0.5 }}
       >
         <motion.div
           className="absolute inset-0 bg-[#0B0D10] border-b border-primary/10"
@@ -128,8 +128,8 @@ const Navigation = ({ introReady = true }: { introReady?: boolean }) => {
                     }}
                     className="relative font-heading text-xs tracking-wider text-muted-foreground hover:text-foreground transition-colors duration-300 group flex items-center gap-1"
                     initial={{ opacity: 0, y: -20 }}
-                    animate={{ opacity: introReady ? 1 : 0, y: introReady ? 0 : -20 }}
-                    transition={{ duration: 0.5, delay: introReady ? index * 0.035 : 0 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.5, delay: 0.6 + index * 0.05 }}
                   >
                     {link.label}
                     <span className="absolute -bottom-1 left-0 w-0 h-px bg-primary group-hover:w-full transition-all duration-300" />
@@ -139,8 +139,8 @@ const Navigation = ({ introReady = true }: { introReady?: boolean }) => {
                   onClick={() => handleNavClick(link)}
                   className="relative font-heading text-xs tracking-wider text-muted-foreground hover:text-foreground transition-colors duration-300 group flex items-center gap-1"
                   initial={{ opacity: 0, y: -20 }}
-                  animate={{ opacity: introReady ? 1 : 0, y: introReady ? 0 : -20 }}
-                  transition={{ duration: 0.5, delay: introReady ? index * 0.035 : 0 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.5, delay: 0.6 + index * 0.05 }}
                 >
                   {link.label}
                   {link.hasDropdown && (
