@@ -5,9 +5,20 @@
 .liquid-cover {
   position: absolute; inset: 0;
   background: radial-gradient(ellipse at 50% 48%, #271b40 0%, #171222 38%, #0b0d10 76%);
-  /* Even-odd polygon: full opaque viewport minus an organic center hole. */
-  clip-path: polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,50% 50%,50% 50%,50% 50%,50% 50%,50% 50%,50% 50%,50% 50%,50% 50%,50% 50%,50% 50%,50% 50%,50% 50%,50% 50%,0 0);
+  /* Rounded overlapping lobes form one organic transparent aperture.
+     The underlying hero is never transformed or duplicated. */
+  --liquid-opening: 0px;
+  mask-image: radial-gradient(circle at 49% 50%, transparent 0 var(--liquid-opening), #000 calc(var(--liquid-opening) + 2px)),
+              radial-gradient(circle at 51% 49%, transparent 0 calc(var(--liquid-opening) * .91), #000 calc(var(--liquid-opening) * .91 + 2px)),
+              radial-gradient(circle at 50% 51%, transparent 0 calc(var(--liquid-opening) * .96), #000 calc(var(--liquid-opening) * .96 + 2px));
+  mask-composite: intersect;
 }
+@property --liquid-opening {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+.liquid-intro:not([data-phase="reveal"]) .liquid-cover { mask-image: none; }
 .liquid-defs { position: absolute; pointer-events: none; }
 .liquid-dots-button {
   position: relative; z-index: 2; width: 112px; height: 72px;
@@ -15,7 +26,7 @@
   cursor: pointer; border-radius: 20px; touch-action: manipulation;
 }
 .liquid-dots-button:focus-visible { outline: 2px solid #c8adff; outline-offset: 5px; }
-.liquid-dots { position: relative; display: block; width: 100px; height: 36px; filter: url(#intro-goo); }
+.liquid-dots { position: relative; display: block; width: 100px; height: 36px; filter: url(#intro-goo) drop-shadow(0 0 5px #a881e677); }
 .liquid-dots i {
   position: absolute; left: 50%; top: 50%; width: 13px; height: 13px;
   margin: -6.5px; border-radius: 50%; background: #c6aaff;
@@ -36,16 +47,16 @@
 }
 .liquid-hint[data-visible="true"] { opacity: 1; }
 .liquid-mascot {
-  position: absolute; left: 0; top: 0; width: 46px; height: 46px;
+  position: absolute; left: 0; top: 0; width: 64px; height: 64px;
   z-index: 3; pointer-events: none; will-change: transform;
 }
 .liquid-mascot svg { position: absolute; width: 100%; height: 100%; left: -50%; top: -50%; }
-.liquid-runner, .liquid-finger { transition: opacity 140ms, scale 140ms; }
+.liquid-runner, .liquid-finger { transition: opacity 220ms ease, scale 260ms cubic-bezier(.2,.8,.2,1.2), transform 140ms ease; }
 .liquid-finger { opacity: 0; scale: .7; }
 .liquid-mascot[data-near="true"] .liquid-runner { opacity: 0; scale: .65; }
 .liquid-mascot[data-near="true"] .liquid-finger { opacity: 1; scale: 1; }
 .liquid-mascot[data-facing="left"] .liquid-runner { transform: scaleX(-1); }
-.runner-leg, .runner-arm { transform-origin: 25px 30px; }
+.runner-leg, .runner-arm { transform-origin: 32px 43px; }
 .liquid-mascot[data-running="true"] .runner-leg,
 .liquid-mascot[data-running="true"] .runner-arm { animation: runner-stride .23s ease-in-out infinite alternate; }
 .liquid-mascot[data-running="true"] .runner-other { animation-direction: alternate-reverse; }
@@ -59,10 +70,26 @@
 .liquid-intro[data-phase="reveal"] .liquid-hint { opacity: 0; transition: opacity 160ms; }
 .liquid-intro[data-phase="reveal"] .liquid-cover { animation: liquid-open 1050ms cubic-bezier(.52,.02,.22,1) both; }
 @keyframes liquid-open {
-  0% { clip-path: polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,50% 50%,50% 50%,50% 50%,50% 50%,50% 50%,50% 50%,50% 50%,50% 50%,50% 50%,50% 50%,50% 50%,50% 50%,50% 50%,0 0); }
-  35% { clip-path: polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,50% 35%,59% 37%,64% 43%,65% 51%,61% 61%,54% 65%,45% 66%,37% 61%,34% 52%,36% 44%,41% 38%,46% 36%,50% 35%,0 0); }
-  100% { clip-path: polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,50% -55%,105% -48%,148% -5%,155% 50%,145% 105%,100% 150%,45% 155%,-10% 145%,-55% 100%,-55% 45%,-45% -5%,-5% -45%,50% -55%,0 0); }
+  0% { --liquid-opening: 0px; opacity: 1; }
+  28% { --liquid-opening: 13vmax; opacity: 1; }
+  90% { --liquid-opening: 100vmax; opacity: 1; }
+  100% { --liquid-opening: 125vmax; opacity: 0; }
 }
 .liquid-intro[data-phase="reveal"] .liquid-dots-button { opacity: 0; transition: opacity 180ms; }
 @media (hover: none), (pointer: coarse) { .liquid-mascot { display: none; } }
 @media (prefers-reduced-motion: reduce) { .liquid-intro *, .liquid-intro *::before, .liquid-intro *::after { animation: none !important; transition: none !important; } }
+
+/* Mascot expressions and a soft stopping bounce. */
+.runner-body { transform-origin: 32px 57px; animation: runner-idle 1.6s ease-in-out infinite; }
+.runner-eyes { transform-origin: 32px 23px; animation: runner-blink 3.1s linear infinite; }
+.liquid-mascot[data-running="true"] .runner-body { animation: runner-bob .24s ease-in-out infinite alternate; }
+.liquid-mascot[data-landing="true"] .runner-body { animation: runner-land 200ms ease-out both; }
+@keyframes runner-idle { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+@keyframes runner-blink { 0%, 91%, 97%, 100% { transform: scaleY(1); } 94% { transform: scaleY(.12); } }
+@keyframes runner-bob { from { transform: translateY(0) rotate(-3deg); } to { transform: translateY(-3px) rotate(3deg); } }
+@keyframes runner-land { 0% { transform: scale(1.06,.91); } 55% { transform: translateY(-3px) scale(.98,1.04); } 100% { transform: none; } }
+.liquid-dots-button:hover .liquid-dots { filter: url(#intro-goo) drop-shadow(0 0 8px #c8aaff99); }
+.liquid-intro[data-phase="ready"] .liquid-hint { opacity: .8; }
+@media (prefers-reduced-motion: reduce) {
+  .liquid-intro .runner-body, .liquid-intro .runner-eyes { animation: none !important; }
+}
