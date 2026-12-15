@@ -1,59 +1,81 @@
-/* Three-second homepage reconstruction runs concurrently with media readiness. */
-.reconstruction-screen {
-  background-image: radial-gradient(ellipse at 50% 53%, rgba(115, 72, 170, .09), transparent 58%);
+/* Fixed overlay: the actual hero video never changes size or position. */
+.digital-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  isolation: isolate;
 }
-.reconstruction-level {
-  display: block;
-  width: min(100%, 490px, 58vh);
-  height: auto;
-  margin: .5rem auto .25rem;
-  overflow: visible;
+.digital-intro-mask {
+  position: absolute;
+  inset: 0;
+  background: #0b0d10;
+  clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, 50% 50%, 50% 50%, 50% 50%, 50% 50%, 50% 50%, 0 0);
 }
-.reconstruction-floor {
-  animation: reconstruction-floor-in 350ms ease-out both;
+.digital-intro-readout {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 2vw, 24px);
+  width: min(76vw, 660px);
+  color: #d8c4ff;
 }
-.reconstruction-block {
-  transform-box: fill-box;
-  transform-origin: center bottom;
-  animation: reconstruction-raise 650ms cubic-bezier(.2,.75,.25,1) var(--build-delay) both;
+.digital-intro-track {
+  position: relative;
+  height: 2px;
+  flex: 1;
+  background: rgba(191, 163, 255, .16);
+  overflow: hidden;
 }
-.reconstruction-flow {
-  animation: reconstruction-light-in 400ms ease-out 1450ms both;
+.digital-intro-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #7950ce, #dfcaff);
+  box-shadow: 0 0 8px #ac82ff;
 }
-.reconstruction-finish {
-  animation: reconstruction-light-in 500ms ease-out 2350ms both;
+.digital-intro-number {
+  position: relative;
+  min-width: 3.5ch;
+  text-align: right;
+  font-family: "Sora", sans-serif;
+  font-size: clamp(36px, 7vw, 86px);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.07em;
+  line-height: 1;
 }
-.reconstruction-message {
-  min-height: 1.5em;
+.digital-intro-number::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  color: #ab87ef;
+  clip-path: inset(43% 0 49% 0);
+  opacity: 0;
+  animation: digital-slice 1300ms steps(1,end) infinite;
 }
-@keyframes reconstruction-floor-in {
-  from { opacity: .25; }
-  to { opacity: 1; }
+@keyframes digital-slice {
+  0%, 82%, 100% { opacity: 0; transform: translateX(0); }
+  85% { opacity: .65; transform: translateX(3px); }
+  89% { opacity: .4; transform: translateX(-3px); }
+  93% { opacity: 0; }
 }
-@keyframes reconstruction-raise {
-  from { opacity: 0; transform: scaleY(.015); }
-  to { opacity: 1; transform: scaleY(1); }
+.digital-intro[data-reveal="true"] .digital-intro-readout {
+  animation: digital-dissolve 250ms ease-in both;
 }
-@keyframes reconstruction-light-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
+.digital-intro[data-reveal="true"] .digital-intro-mask {
+  animation: digital-aperture 950ms cubic-bezier(.65,0,.25,1) 250ms both;
 }
-/* Complete the miniature before the homepage dissolve. */
-.reconstruction-screen[data-ready="true"] :is(.reconstruction-block, .reconstruction-floor, .reconstruction-flow, .reconstruction-finish) {
-  animation: none;
-  opacity: 1;
-  transform: none;
+@keyframes digital-dissolve {
+  0% { opacity: 1; clip-path: inset(0); }
+  60% { opacity: .75; clip-path: inset(28% 0 25%); transform: translateX(3px); }
+  100% { opacity: 0; clip-path: inset(49% 0 50%); }
+}
+@keyframes digital-aperture {
+  0% { clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, 50% 50%, 50% 50%, 50% 50%, 50% 50%, 50% 50%, 0 0); }
+  23% { clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, 49.7% 22%, 50.3% 22%, 50.3% 78%, 49.7% 78%, 49.7% 22%, 0 0); }
+  100% { clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, 0 0); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .reconstruction-screen :is(.reconstruction-block, .reconstruction-floor, .reconstruction-flow, .reconstruction-finish) {
-    animation: none;
-    opacity: 1;
-    transform: none;
-  }
+  .digital-intro *, .digital-intro *::after { animation: none !important; }
 }
-@media (max-height: 420px) and (orientation: landscape) {
-  .reconstruction-level { width: min(100%, 43vh); margin: 0 auto; }
-}
-
-.reconstruction-progress-fill { transition: width 65ms linear; }
-@media (prefers-reduced-motion: reduce) { .reconstruction-progress-fill { transition: none; } }
