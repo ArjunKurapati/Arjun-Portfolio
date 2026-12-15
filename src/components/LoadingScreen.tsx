@@ -6,9 +6,10 @@ interface LoadingScreenProps {
   onComplete: () => void;
 }
 
-const COUNT_DURATION = 2200;
+const COUNT_DURATION = 1800;
 const MEDIA_TIMEOUT = 7000;
-const REVEAL_DURATION = 1200;
+const HOLD_DURATION = 220;
+const REVEAL_DURATION = 1350;
 
 const LoadingScreen = ({ onReveal, onComplete }: LoadingScreenProps) => {
   const [progress, setProgress] = useState(0);
@@ -24,6 +25,7 @@ const LoadingScreen = ({ onReveal, onComplete }: LoadingScreenProps) => {
     let frame = 0;
     let deadline = 0;
     let revealTimer = 0;
+    let holdTimer = 0;
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
     const video = document.querySelector<HTMLVideoElement>("#home video");
     const start = performance.now();
@@ -39,9 +41,12 @@ const LoadingScreen = ({ onReveal, onComplete }: LoadingScreenProps) => {
       window.clearTimeout(deadline);
       setProgress(100);
       if (preference.matches) { complete(); return; }
-      setRevealing(true);
-      callbacks.current.onReveal();
-      revealTimer = window.setTimeout(complete, REVEAL_DURATION);
+      holdTimer = window.setTimeout(() => {
+        if (disposed) return;
+        callbacks.current.onReveal();
+        setRevealing(true);
+        revealTimer = window.setTimeout(complete, REVEAL_DURATION);
+      }, HOLD_DURATION);
     };
     const ready = () => {
       mediaReady = true;
@@ -59,6 +64,7 @@ const LoadingScreen = ({ onReveal, onComplete }: LoadingScreenProps) => {
       if (!preference.matches || disposed) return;
       cancelAnimationFrame(frame);
       window.clearTimeout(revealTimer);
+      window.clearTimeout(holdTimer);
       window.clearTimeout(deadline);
       started = true;
       complete();
@@ -80,6 +86,7 @@ const LoadingScreen = ({ onReveal, onComplete }: LoadingScreenProps) => {
       cancelAnimationFrame(frame);
       window.clearTimeout(deadline);
       window.clearTimeout(revealTimer);
+      window.clearTimeout(holdTimer);
       preference.removeEventListener("change", skipMotion);
       video?.removeEventListener("loadeddata", ready);
       video?.removeEventListener("canplay", ready);
@@ -89,7 +96,7 @@ const LoadingScreen = ({ onReveal, onComplete }: LoadingScreenProps) => {
 
   return (
     <div className="reconstruction-screen digital-intro" data-reveal={revealing ? "true" : "false"} role="status" aria-label="Loading portfolio">
-      <div className="digital-intro-mask" aria-hidden="true" />
+      <div className="digital-intro-mask" aria-hidden="true"><i /><i /><i /><i /></div>
       <div className="digital-intro-readout">
         <div className="digital-intro-track" role="progressbar" aria-label="Loading progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}>
           <div className="digital-intro-fill" style={{ width: progress + "%" }} />
