@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { useInView, useReducedMotion } from "framer-motion";
+import { useReducedMotion } from "framer-motion";
+import { useCenteredCardTrigger } from "@/hooks/useCenteredCardTrigger";
 import "./StellaGhostPeek.css";
 
 const source = "/videos/stella-ghost-final.webm";
@@ -8,8 +9,9 @@ let hasPlayed = false;
 const StellaGhostPeek = () => {
   const ref = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
-  const inView = useInView(ref, { amount: 0.45 });
   const reducedMotion = useReducedMotion();
+  const [mediaReady, setMediaReady] = useState(false);
+  const inView = useCenteredCardTrigger(ref, "stella-ghost", !reducedMotion && mediaReady);
   const [visible, setVisible] = useState(false);
   const [done, setDone] = useState(false);
   const attempted = useRef(false);
@@ -55,7 +57,9 @@ const StellaGhostPeek = () => {
           data-visible={visible ? "true" : "false"}
           muted
           playsInline
-          preload="metadata"
+          preload="auto"
+          onLoadedData={() => setMediaReady(true)}
+          onCanPlay={() => setMediaReady(true)}
           disablePictureInPicture
           disableRemotePlayback
           tabIndex={-1}

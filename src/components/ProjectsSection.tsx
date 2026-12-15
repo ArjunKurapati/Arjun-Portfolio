@@ -163,7 +163,7 @@ const ProjectSection = ({ category, title, id, showHeader = true }: ProjectSecti
                 onClick={() => window.dispatchEvent(new CustomEvent('openProject', { detail: { projectId: project.id } }))}
               />
               {category === "professional" && project.id === "yokai-tales-fox" && (
-                <SilkroadHandwrittenNote visible={isInView} />
+                <SilkroadHandwrittenNote />
               )}
             </div>
           ))}
