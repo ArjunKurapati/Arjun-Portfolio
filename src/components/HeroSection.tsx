@@ -6,10 +6,9 @@ import { registerVideo, unregisterVideo } from "@/utils/videoManager";
 
 interface HeroSectionProps {
   isLoading: boolean;
-  introReady?: boolean;
 }
 
-const HeroSection = ({ isLoading, introReady = !isLoading }: HeroSectionProps) => {
+const HeroSection = ({ isLoading }: HeroSectionProps) => {
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
   const [isMounted, setIsMounted] = useState(false);
   const dimensionsRef = useRef({ width: 1, height: 1 });
@@ -283,7 +282,7 @@ const HeroSection = ({ isLoading, introReady = !isLoading }: HeroSectionProps) =
           loop
           muted
           playsInline
-          preload="auto"
+          preload="metadata"
           disablePictureInPicture
           controlsList="nodownload nofullscreen noremoteplayback"
           className="absolute inset-0 w-full h-full object-cover z-0 cursor-pointer"
@@ -357,8 +356,8 @@ const HeroSection = ({ isLoading, introReady = !isLoading }: HeroSectionProps) =
         <motion.div
           className="absolute bottom-10 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 z-10"
           initial={{ opacity: 0 }}
-          animate={isMounted && introReady ? { opacity: 1 } : { opacity: 0 }}
-          transition={{ duration: 0.4, delay: introReady ? 0.2 : 0 }}
+          animate={isMounted ? { opacity: 1 } : { opacity: 0 }}
+          transition={{ delay: isMounted ? 1.5 : 0 }}
         >
           <span className="font-body text-xs tracking-widest text-muted-foreground uppercase">
             Scroll
@@ -377,7 +376,7 @@ const HeroSection = ({ isLoading, introReady = !isLoading }: HeroSectionProps) =
       {/* The name and role are embedded in the existing video. Keep the video
           intact and place availability beneath the role on wide screens; on
           compact screens use normal flow so the text cannot cover the video. */}
-      <motion.div initial={false} animate={{ opacity: introReady ? 1 : 0 }} transition={{ duration: 0.4 }} className="relative z-20 flex flex-col items-center gap-1.5 bg-background px-4 pt-3 pb-1 text-center xl:absolute xl:inset-x-0 xl:top-[75%] xl:pt-0 xl:pb-0 xl:bg-transparent xl:pointer-events-none">
+      <div className="relative z-20 flex flex-col items-center gap-1.5 bg-background px-4 pt-3 pb-1 text-center xl:absolute xl:inset-x-0 xl:top-[75%] xl:pt-0 xl:pb-0 xl:bg-transparent xl:pointer-events-none">
         <a
           href="#contact"
           onClick={(event) => {
@@ -401,8 +400,8 @@ const HeroSection = ({ isLoading, introReady = !isLoading }: HeroSectionProps) =
         <p className="max-w-full font-body text-xs leading-snug text-muted-foreground xl:text-white/85 xl:drop-shadow-[0_1px_3px_rgba(0,0,0,0.8)]">
           Open to Full-time, Remote &amp; International Opportunities
         </p>
-      </motion.div>
-      <CareerHighlights isLoading={!introReady} />
+      </div>
+      <CareerHighlights isLoading={isLoading} />
     </section>
   );
 };
