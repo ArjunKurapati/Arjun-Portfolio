@@ -340,3 +340,75 @@
   75% { opacity: .18; }
   100% { opacity: 0; }
 }
+
+/* Reveal-only cinematic shake. Shift the inner aperture boundaries, while
+   keeping every opaque panel anchored to the outer viewport. No video scaling,
+   no extra time, and no movement of the homepage itself. */
+@property --intro-shake-x {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+@property --intro-shake-y {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .digital-intro[data-reveal="true"] .digital-intro-mask {
+    animation: intro-aperture-shake 1170ms linear 180ms both;
+  }
+  .digital-intro[data-reveal="true"] .digital-intro-mask i:nth-child(1) { animation-name: digital-top-shake, reveal-edge-tear; }
+  .digital-intro[data-reveal="true"] .digital-intro-mask i:nth-child(2) { animation-name: digital-bottom-shake, reveal-edge-tear; }
+  .digital-intro[data-reveal="true"] .digital-intro-mask i:nth-child(3) { animation-name: digital-left-shake, reveal-edge-tear; }
+  .digital-intro[data-reveal="true"] .digital-intro-mask i:nth-child(4) { animation-name: digital-right-shake, reveal-edge-tear; }
+}
+@keyframes intro-aperture-shake {
+  0% { --intro-shake-x: 0px; --intro-shake-y: 0px; }
+  8% { --intro-shake-x: 0px; --intro-shake-y: 0px; }
+  12% { --intro-shake-x: -5px; --intro-shake-y: 3px; }
+  15% { --intro-shake-x: 6px; --intro-shake-y: -4px; }
+  17% { --intro-shake-x: -4px; --intro-shake-y: 3px; }
+  21% { --intro-shake-x: 2px; --intro-shake-y: -1px; }
+  25% { --intro-shake-x: 0px; --intro-shake-y: 0px; }
+  34% { --intro-shake-x: 0px; --intro-shake-y: 0px; }
+  39% { --intro-shake-x: -9px; --intro-shake-y: 5px; }
+  42% { --intro-shake-x: 10px; --intro-shake-y: -6px; }
+  46% { --intro-shake-x: -8px; --intro-shake-y: 5px; }
+  51% { --intro-shake-x: 4px; --intro-shake-y: -3px; }
+  57% { --intro-shake-x: 0px; --intro-shake-y: 0px; }
+  65% { --intro-shake-x: 0px; --intro-shake-y: 0px; }
+  72% { --intro-shake-x: 0px; --intro-shake-y: 0px; }
+  78% { --intro-shake-x: -15px; --intro-shake-y: 9px; }
+  81% { --intro-shake-x: 16px; --intro-shake-y: -10px; }
+  84% { --intro-shake-x: -11px; --intro-shake-y: 7px; }
+  87% { --intro-shake-x: 7px; --intro-shake-y: -4px; }
+  90% { --intro-shake-x: -4px; --intro-shake-y: 2px; }
+  93% { --intro-shake-x: 1px; --intro-shake-y: -1px; }
+  95% { --intro-shake-x: 0px; --intro-shake-y: 0px; }
+  100% { --intro-shake-x: 0px; --intro-shake-y: 0px; }
+}
+/* Original opening geometry and timing, plus shared X/Y displacement.
+   Clamp at the viewport limits so the final frame is fully clear. */
+@keyframes digital-top-shake {
+  0% { clip-path: inset(0 0 50% 0); }
+  18%, 65% { clip-path: inset(0 0 clamp(0%, calc(68% - var(--intro-shake-y)), 100%) 0); }
+  100% { clip-path: inset(0 0 100% 0); }
+}
+@keyframes digital-bottom-shake {
+  0% { clip-path: inset(50% 0 0 0); }
+  18%, 65% { clip-path: inset(clamp(0%, calc(68% + var(--intro-shake-y)), 100%) 0 0 0); }
+  100% { clip-path: inset(100% 0 0 0); }
+}
+@keyframes digital-left-shake {
+  0% { clip-path: inset(0 50% 0 0); }
+  18% { clip-path: inset(0 clamp(0%, calc(50.4% - var(--intro-shake-x)), 100%) 0 0); }
+  43%, 65% { clip-path: inset(0 clamp(0%, calc(76% - var(--intro-shake-x)), 100%) 0 0); }
+  100% { clip-path: inset(0 100% 0 0); }
+}
+@keyframes digital-right-shake {
+  0% { clip-path: inset(0 0 0 50%); }
+  18% { clip-path: inset(0 0 0 clamp(0%, calc(50.4% + var(--intro-shake-x)), 100%)); }
+  43%, 65% { clip-path: inset(0 0 0 clamp(0%, calc(76% + var(--intro-shake-x)), 100%)); }
+  100% { clip-path: inset(0 0 0 100%); }
+}
