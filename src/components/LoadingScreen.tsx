@@ -10,11 +10,11 @@ interface LoadingScreenProps {
 const BUILD_DURATION = 3000;
 
 const messages = [
-  "Initializing World...",
-  "Building Geometry...",
-  "Designing Player Flow...",
-  "Finalizing Environment...",
-  "Ready to Explore",
+  "Establishing Level Grid...",
+  "Assembling Greybox Geometry...",
+  "Mapping Traversal Routes...",
+  "Validating Player Flow...",
+  "Level Ready — Explore",
 ];
 
 type Block = { x: number; y: number; w: number; d: number; h: number; delay: number; z?: number; accent?: boolean };
@@ -53,11 +53,13 @@ function Greybox({ block, topFill, leftFill, rightFill }: { block: Block; topFil
   const b = project(x + w, y, z), c = project(x + w, y + d, z), e = project(x, y + d, z);
   return (
     <g className="reconstruction-block" style={{ "--build-delay": Math.round(delay * 2.35) + "ms" } as CSSProperties}>
+      <polygon className="reconstruction-contact" points={points(project(x,y,z), b, c, e)} fill="#0c0917" opacity=".3" transform="translate(3 3)" />
       <polygon points={points(D, C, c, e)} fill={leftFill} />
       <polygon points={points(B, C, c, b)} fill={rightFill} />
       <polygon points={points(A, B, C, D)} fill={topFill} />
       <g fill="none" stroke={accent ? "#b99af8" : "#a18ac8"} strokeOpacity={accent ? 0.78 : 0.48} strokeWidth="0.85" strokeLinejoin="round">
         <path d={`M${A} L${B} L${C} L${D} Z M${B} L${b} L${c} L${C} M${D} L${e} L${c}`} />
+        <path className="reconstruction-connection" d={`M${A} L${B} L${C} L${D} Z`} stroke="#d4b8ff" strokeWidth="1.6" />
       </g>
     </g>
   );
@@ -78,16 +80,17 @@ function MiniatureLevel() {
           <stop stopColor="#252039" /><stop offset="1" stopColor="#151220" />
         </linearGradient>
         <linearGradient id={id + "-top"} x1="0" y1="0" x2="1" y2="1">
-          <stop stopColor="#aaa8b9" /><stop offset="1" stopColor="#727083" />
+          <stop stopColor="#bcb8ca" /><stop offset=".42" stopColor="#9692aa" /><stop offset="1" stopColor="#706b87" />
         </linearGradient>
         <linearGradient id={id + "-left"} x1="0" y1="0" x2="0" y2="1">
-          <stop stopColor="#5f5c72" /><stop offset="1" stopColor="#363344" />
+          <stop stopColor="#625d79" /><stop offset=".16" stopColor="#56516d" /><stop offset="1" stopColor="#2d283e" />
         </linearGradient>
         <linearGradient id={id + "-right"} x1="0" y1="0" x2="0" y2="1">
-          <stop stopColor="#7b768e" /><stop offset="1" stopColor="#4a455c" />
+          <stop stopColor="#8d85a1" /><stop offset=".18" stopColor="#77708f" /><stop offset="1" stopColor="#40384f" />
         </linearGradient>
       </defs>
       <ellipse cx="250" cy="224" rx="242" ry="124" fill={fill("ambient")} />
+      <ellipse cx="250" cy="261" rx="167" ry="61" fill="#090611" opacity=".32" />
       <g className="reconstruction-floor">
         <polygon points={points(project(0, 10), project(10, 10), project(10, 10, -0.24), project(0, 10, -0.24))} fill="#211831" />
         <polygon points={points(project(10, 0), project(10, 10), project(10, 10, -0.24), project(10, 0, -0.24))} fill="#181427" />
@@ -98,12 +101,14 @@ function MiniatureLevel() {
           ))}
         </g>
         <g className="reconstruction-flow" fill="none" stroke="#b79afc" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-          <path d={`M${project(4.8, 9.4, .02)} L${project(4.8, 5.4, .02)} L${project(3.4, 5.4, .02)} L${project(3.4, 3.6, .02)}`} strokeDasharray="4 5" opacity=".85" />
+          <path className="reconstruction-route-base" d={`M${project(4.8, 9.4, .02)} L${project(4.8, 5.4, .02)} L${project(3.4, 5.4, .02)} L${project(3.4, 3.6, .02)}`} strokeDasharray="4 5" opacity=".65" />
+          <path className="reconstruction-route-trace" d={`M${project(4.8, 9.4, .02)} L${project(4.8, 5.4, .02)} L${project(3.4, 5.4, .02)} L${project(3.4, 3.6, .02)}`} pathLength="100" stroke="#d2baff" strokeWidth="2.2" />
           <path d={`M${project(3.05, 4.05, .02)} L${project(3.4, 3.6, .02)} L${project(3.75, 4.05, .02)}`} />
           <circle cx={project(4.8, 9.4)[0]} cy={project(4.8, 9.4)[1]} r="3" fill="#a78bfa" stroke="none" />
         </g>
       </g>
       {blocks.map((block, i) => <Greybox key={i} block={block} topFill={fill("top")} leftFill={fill("left")} rightFill={fill("right")} />)}
+      <polygon className="reconstruction-energy" points={outline} fill="none" stroke="#bd92ff" strokeWidth="2" />
       <g className="reconstruction-finish" fill="none" stroke="#b99af8" strokeWidth="1.2" opacity=".8">
         <path d={`M${project(5.8, 1.5, 1.67)} L${project(9.4, 1.5, 1.67)} M${project(5.8, 4.6, 1.67)} L${project(9.4, 4.6, 1.67)}`} />
         <path d={`M${project(0, 0)} L${project(0, 1)} M${project(0, 0)} L${project(1, 0)} M${project(10, 10)} L${project(9, 10)} M${project(10, 10)} L${project(10, 9)}`} strokeWidth="2" />
@@ -196,7 +201,7 @@ const LoadingScreen = ({ onComplete }: LoadingScreenProps) => {
       data-ready={!isPresent ? "true" : "false"}
       initial={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      transition={{ duration: reducedMotion ? 0 : 0.28, ease: "easeOut" }}
+      transition={{ duration: reducedMotion ? 0 : 0.42, ease: "easeInOut" }}
       style={{ pointerEvents: isPresent ? "auto" : "none" }}
       role="status"
       aria-label="Level reconstruction loading screen"
@@ -205,7 +210,7 @@ const LoadingScreen = ({ onComplete }: LoadingScreenProps) => {
         <h1 className="font-display text-2xl font-bold tracking-[0.18em] text-foreground sm:text-4xl">ARJUN KURAPATI</h1>
         <p className="mt-2 font-heading text-xs tracking-wide text-muted-foreground sm:text-sm">Game Designer &amp; Level Designer</p>
         <MiniatureLevel />
-        <p className="reconstruction-message font-body text-sm tracking-wide text-primary" aria-live="polite">{messages[phase]}</p>
+        <p key={phase} className="reconstruction-message font-body text-sm tracking-wide text-primary" aria-live="polite">{messages[phase]}</p>
         <div className="reconstruction-progress mx-auto mt-4 w-full max-w-[280px]">
           <div className="flex items-center justify-between font-body text-[11px] tracking-wider text-muted-foreground">
             <span>RECONSTRUCTING LEVEL</span>
