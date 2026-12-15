@@ -32,6 +32,8 @@ const VideoSection = ({ section, projectId }: VideoSectionProps) => {
   const playerRef = useRef<HTMLDivElement>(null);
   const hideTimer = useRef<number>();
   const seeking = useRef(false);
+  const pointerInside = useRef(false);
+  const touchInteraction = useRef(false);
   const [controlsVisible, setControlsVisible] = useState(false);
   const [paused, setPaused] = useState(true);
   const [currentTime, setCurrentTime] = useState(0);
@@ -39,14 +41,31 @@ const VideoSection = ({ section, projectId }: VideoSectionProps) => {
   const [fullscreen, setFullscreen] = useState(false);
   const [expanded, setExpanded] = useState(false);
 
-  const revealControls = () => {
+  const clearHideTimer = () => {
     window.clearTimeout(hideTimer.current);
+    hideTimer.current = undefined;
+  };
+
+  const hideControls = () => {
+    clearHideTimer();
+    if (videoRef.current && !videoRef.current.paused && !seeking.current) {
+      setControlsVisible(false);
+    }
+  };
+
+  const revealControls = () => {
+    clearHideTimer();
     setControlsVisible(true);
     if (videoRef.current && !videoRef.current.paused && !seeking.current) {
-      hideTimer.current = window.setTimeout(() => {
-        if (!seeking.current && !videoRef.current?.paused) setControlsVisible(false);
-      }, 2000);
+      hideTimer.current = window.setTimeout(hideControls, 2000);
     }
+  };
+
+  const finishSeeking = () => {
+    if (!seeking.current) return;
+    seeking.current = false;
+    if (pointerInside.current || touchInteraction.current) revealControls();
+    else hideControls();
   };
 
   useEffect(() => {
@@ -57,8 +76,16 @@ const VideoSection = ({ section, projectId }: VideoSectionProps) => {
       setDuration(Number.isFinite(video.duration) ? video.duration : 0);
     };
     const playback = () => {
-      setPaused(video.paused || video.ended);
-      revealControls();
+      const isPaused = video.paused || video.ended;
+      setPaused(isPaused);
+      if (isPaused) {
+        clearHideTimer();
+        setControlsVisible(true);
+      } else if (pointerInside.current || touchInteraction.current || seeking.current) {
+        revealControls();
+      } else {
+        hideControls();
+      }
       sync();
     };
     const events = ["timeupdate", "durationchange", "loadedmetadata", "seeked", "emptied"];
@@ -67,8 +94,10 @@ const VideoSection = ({ section, projectId }: VideoSectionProps) => {
     playbackEvents.forEach(event => video.addEventListener(event, playback));
     playback();
     return () => {
-      window.clearTimeout(hideTimer.current);
+      clearHideTimer();
       seeking.current = false;
+      pointerInside.current = false;
+      touchInteraction.current = false;
       events.forEach(event => video.removeEventListener(event, sync));
       playbackEvents.forEach(event => video.removeEventListener(event, playback));
     };
@@ -346,10 +375,32 @@ const VideoSection = ({ section, projectId }: VideoSectionProps) => {
         className={expanded
           ? "fixed inset-0 z-[90] flex items-center justify-center bg-black"
           : "relative rounded-xl overflow-hidden border border-border/50 shadow-xl max-w-4xl w-full aspect-video bg-secondary/20 fullscreen:bg-black"}
-        onPointerEnter={revealControls}
-        onPointerMove={revealControls}
-        onPointerDown={revealControls}
-        onFocusCapture={revealControls}
+        onPointerEnter={event => {
+          pointerInside.current = true;
+          touchInteraction.current = event.pointerType === "touch";
+          revealControls();
+        }}
+        onPointerMove={event => {
+          pointerInside.current = true;
+          touchInteraction.current = event.pointerType === "touch";
+          revealControls();
+        }}
+        onPointerDown={event => {
+          touchInteraction.current = event.pointerType === "touch";
+          revealControls();
+        }}
+        onPointerLeave={event => {
+          if (event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)) return;
+          pointerInside.current = false;
+          if (event.pointerType !== "touch") {
+            touchInteraction.current = false;
+            hideControls();
+          }
+        }}
+        onFocusCapture={event => {
+          if (event.target instanceof HTMLElement && event.target.matches(":focus-visible")) revealControls();
+        }}
+        onKeyDown={revealControls}
       >
         {isVisible ? (
           <>
@@ -381,7 +432,7 @@ const VideoSection = ({ section, projectId }: VideoSectionProps) => {
               </div>
             )}
             <div
-              className={`absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/85 via-black/45 to-transparent px-2 pb-1 pt-3 text-white transition-opacity duration-300 sm:px-4 motion-reduce:transition-none ${controlsVisible || paused ? "opacity-100" : "opacity-0 pointer-events-none focus-within:opacity-100 focus-within:pointer-events-auto"}`}
+              className={`absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/85 via-black/45 to-transparent px-2 pb-1 pt-3 text-white transition-opacity duration-[250ms] sm:px-4 motion-reduce:transition-none ${controlsVisible || paused ? "opacity-100" : "opacity-0 pointer-events-none"}`}
               onClick={event => event.stopPropagation()}
             >
               <input
@@ -399,9 +450,16 @@ const VideoSection = ({ section, projectId }: VideoSectionProps) => {
                   event.currentTarget.setPointerCapture?.(event.pointerId);
                   revealControls();
                 }}
-                onPointerUp={() => { seeking.current = false; revealControls(); }}
-                onPointerCancel={() => { seeking.current = false; revealControls(); }}
-                onLostPointerCapture={() => { seeking.current = false; revealControls(); }}
+                onPointerUp={event => {
+                  const bounds = playerRef.current?.getBoundingClientRect();
+                  if (event.pointerType !== "touch" && bounds) {
+                    pointerInside.current = event.clientX >= bounds.left && event.clientX <= bounds.right &&
+                      event.clientY >= bounds.top && event.clientY <= bounds.bottom;
+                  }
+                  finishSeeking();
+                }}
+                onPointerCancel={finishSeeking}
+                onLostPointerCapture={finishSeeking}
                 className="block h-5 w-full cursor-pointer appearance-none accent-violet-500 touch-none bg-transparent [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-violet-400 [&::-moz-range-thumb]:h-3 [&::-moz-range-thumb]:w-3 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-violet-400"
                 style={{ backgroundImage: `linear-gradient(to right, #a855f7 0%, #a855f7 ${progress}%, rgba(255,255,255,.35) ${progress}%, rgba(255,255,255,.35) 100%)`, backgroundSize: "100% 3px", backgroundPosition: "center", backgroundRepeat: "no-repeat" }}
               />
