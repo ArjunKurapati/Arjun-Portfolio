@@ -53,13 +53,13 @@ function Greybox({ block, topFill, leftFill, rightFill }: { block: Block; topFil
   const b = project(x + w, y, z), c = project(x + w, y + d, z), e = project(x, y + d, z);
   return (
     <g className="reconstruction-block" style={{ "--build-delay": Math.round(delay * 2.35) + "ms" } as CSSProperties}>
-      <polygon className="reconstruction-contact" points={points(project(x,y,z), b, c, e)} fill="#0c0917" opacity=".3" transform="translate(3 3)" />
+      <polygon className="reconstruction-contact" points={points(project(x,y,z), b, c, e)} fill="#0c0917" opacity=".45" transform="translate(4 3)" />
       <polygon points={points(D, C, c, e)} fill={leftFill} />
       <polygon points={points(B, C, c, b)} fill={rightFill} />
       <polygon points={points(A, B, C, D)} fill={topFill} />
-      <g fill="none" stroke={accent ? "#b99af8" : "#a18ac8"} strokeOpacity={accent ? 0.78 : 0.48} strokeWidth="0.85" strokeLinejoin="round">
+      <g fill="none" stroke={accent ? "#b99af8" : "#a18ac8"} strokeOpacity={accent ? 0.88 : 0.58} strokeWidth="0.85" strokeLinejoin="round">
         <path d={`M${A} L${B} L${C} L${D} Z M${B} L${b} L${c} L${C} M${D} L${e} L${c}`} />
-        <path className="reconstruction-connection" d={`M${A} L${B} L${C} L${D} Z`} stroke="#d4b8ff" strokeWidth="1.6" />
+        <path className="reconstruction-connection" d={`M${A} L${B} L${C} L${D} Z`} stroke="#e2caff" strokeWidth="1.8" />
       </g>
     </g>
   );
@@ -69,24 +69,26 @@ function MiniatureLevel() {
   const id = useId().replace(/:/g, "");
   const fill = (name: string) => `url(#${id}-${name})`;
   const outline = points(project(0, 0), project(10, 0), project(10, 10), project(0, 10));
+  const routePath = `M${project(4.8, 9.4, .02)} L${project(4.8, 5.4, .02)} L${project(3.4, 5.4, .02)} L${project(3.4, 3.6, .02)}`;
+  const reducedMotion = useReducedMotion();
   return (
     <svg viewBox="0 0 500 350" aria-hidden="true" focusable="false" className="reconstruction-level">
       <defs>
         <radialGradient id={id + "-ambient"}>
-          <stop offset="0%" stopColor="#7c3aed" stopOpacity=".20" />
+          <stop offset="0%" stopColor="#7c3aed" stopOpacity=".30" />
           <stop offset="100%" stopColor="#7c3aed" stopOpacity="0" />
         </radialGradient>
         <linearGradient id={id + "-floor"} x1="0" y1="0" x2="1" y2="1">
           <stop stopColor="#252039" /><stop offset="1" stopColor="#151220" />
         </linearGradient>
         <linearGradient id={id + "-top"} x1="0" y1="0" x2="1" y2="1">
-          <stop stopColor="#bcb8ca" /><stop offset=".42" stopColor="#9692aa" /><stop offset="1" stopColor="#706b87" />
+          <stop stopColor="#c9c4d7" /><stop offset=".42" stopColor="#a19ab4" /><stop offset="1" stopColor="#736b8b" />
         </linearGradient>
         <linearGradient id={id + "-left"} x1="0" y1="0" x2="0" y2="1">
-          <stop stopColor="#625d79" /><stop offset=".16" stopColor="#56516d" /><stop offset="1" stopColor="#2d283e" />
+          <stop stopColor="#625d79" /><stop offset=".16" stopColor="#56516d" /><stop offset="1" stopColor="#292337" />
         </linearGradient>
         <linearGradient id={id + "-right"} x1="0" y1="0" x2="0" y2="1">
-          <stop stopColor="#8d85a1" /><stop offset=".18" stopColor="#77708f" /><stop offset="1" stopColor="#40384f" />
+          <stop stopColor="#978ba9" /><stop offset=".18" stopColor="#77708f" /><stop offset="1" stopColor="#40364e" />
         </linearGradient>
       </defs>
       <ellipse cx="250" cy="224" rx="242" ry="124" fill={fill("ambient")} />
@@ -103,7 +105,11 @@ function MiniatureLevel() {
         <g className="reconstruction-flow" fill="none" stroke="#b79afc" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
           <path className="reconstruction-route-base" d={`M${project(4.8, 9.4, .02)} L${project(4.8, 5.4, .02)} L${project(3.4, 5.4, .02)} L${project(3.4, 3.6, .02)}`} strokeDasharray="4 5" opacity=".65" />
           <path className="reconstruction-route-trace" d={`M${project(4.8, 9.4, .02)} L${project(4.8, 5.4, .02)} L${project(3.4, 5.4, .02)} L${project(3.4, 3.6, .02)}`} pathLength="100" stroke="#d2baff" strokeWidth="2.2" />
-          <path d={`M${project(3.05, 4.05, .02)} L${project(3.4, 3.6, .02)} L${project(3.75, 4.05, .02)}`} />
+          <path className="reconstruction-arrow-end" d={`M${project(3.05, 4.05, .02)} L${project(3.4, 3.6, .02)} L${project(3.75, 4.05, .02)}`} />
+          {!reducedMotion && <g className="reconstruction-travelling-arrow" opacity="0">
+            <path d="M-5 -3.5 L1 0 L-5 3.5" stroke="#ebd8ff" strokeWidth="2.2" />
+            <animateMotion path={routePath} begin="1.45s" dur=".85s" rotate="auto" calcMode="paced" fill="freeze" />
+          </g>}
           <circle cx={project(4.8, 9.4)[0]} cy={project(4.8, 9.4)[1]} r="3" fill="#a78bfa" stroke="none" />
         </g>
       </g>
@@ -206,7 +212,7 @@ const LoadingScreen = ({ onComplete }: LoadingScreenProps) => {
       role="status"
       aria-label="Level reconstruction loading screen"
     >
-      <div className="reconstruction-content w-full max-w-lg text-center">
+      <div className="reconstruction-content w-full text-center">
         <h1 className="font-display text-2xl font-bold tracking-[0.18em] text-foreground sm:text-4xl">ARJUN KURAPATI</h1>
         <p className="mt-2 font-heading text-xs tracking-wide text-muted-foreground sm:text-sm">Game Designer &amp; Level Designer</p>
         <MiniatureLevel />
@@ -219,6 +225,12 @@ const LoadingScreen = ({ onComplete }: LoadingScreenProps) => {
           <div className="mt-2 h-1 overflow-hidden rounded-full bg-secondary" role="progressbar" aria-label="Level reconstruction progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={displayedProgress}>
             <div className="reconstruction-progress-fill h-full rounded-full bg-gradient-to-r from-primary via-violet-400 to-purple-300" style={{ width: displayedProgress + "%" }} />
           </div>
+        </div>
+        <div className="reconstruction-validation" aria-label="Illustrative construction stages">
+          {[["Geometry Complete", 83], ["Traversal Verified", 88], ["Level Ready", 100]].map(([label, threshold]) => {
+            const done = displayedProgress >= Number(threshold);
+            return <span key={String(label)} data-complete={done ? "true" : "false"}><span className="reconstruction-check" aria-hidden="true">{done ? "✓" : "·"}</span>{String(label)}</span>;
+          })}
         </div>
       </div>
     </motion.div>
