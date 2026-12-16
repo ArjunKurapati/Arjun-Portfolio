@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { environmentArtItems } from "@/data/environmentArt";
 
 const EnvironmentArtSection = () => {
+  const [hovered, setHovered] = useState<Record<number, boolean>>({});
   const ref = useRef(null);
   const isInView = useInView(ref, { once: true, margin: "-100px" });
 
@@ -39,7 +40,9 @@ const EnvironmentArtSection = () => {
         {/* Image cards grid */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8 items-stretch">
           {environmentArtItems.map((item, index) => {
-            const [isHovered, setIsHovered] = useState(false);
+            const isHovered = hovered[index] ?? false;
+            const setIsHovered = (value: boolean) =>
+              setHovered(previous => ({ ...previous, [index]: value }));
             
             return (
               <motion.a

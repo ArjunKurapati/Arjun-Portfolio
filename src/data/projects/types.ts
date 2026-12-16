@@ -134,6 +134,7 @@ export interface DevelopmentSection {
     }>;
     media?: {
       type: "image" | "video";
+      fallbackImage?: string;
       src: string;
       placeholder?: string;
     };

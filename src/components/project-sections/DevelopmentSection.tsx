@@ -446,7 +446,7 @@ const DevelopmentSection = ({ section, projectId }: DevelopmentSectionProps) => 
     section.subsections.some(sub => sub.title === "Branch Endpoint");
 
   // Special handling for Sabershot Production & Process video
-  const isSabershotProductionProcess = (subsection: any) =>
+  const isSabershotProductionProcess = (subsection: DevelopmentSectionType["subsections"][number]) =>
     section.title === "Pre-Production & Development Approach" &&
     subsection.title === "Production & Process" &&
     subsection.media?.type === "video";
@@ -746,7 +746,7 @@ const DevelopmentSection = ({ section, projectId }: DevelopmentSectionProps) => 
                             `}</style>
                             <SabershotProductionVideo
                               src={subsection.media.src}
-                              fallbackImage={(subsection.media as any).fallbackImage}
+                              fallbackImage={subsection.media.fallbackImage}
                               placeholder={subsection.media.placeholder}
                               projectId={projectId}
                             />
