@@ -44,13 +44,13 @@ const AboutSection = () => {
               transition={{ duration: 0.8, delay: 0.3 }}
             >
               <p>
-                My name is Arjun, a Game Design student currently based in Warsaw, Poland, with a strong interest in Technical Level Design.
+                My name is Arjun Kurapati, a Game Designer and Level Designer based in India, with a strong interest in Technical Level Design.
               </p>
               <p>
                 I began my journey in game-related fields in 2020, starting with a background in visual arts, animation, and 3D art. Over time, this foundation evolved into a strong focus on level design, where I apply my understanding of space, scale, and visual composition to create clear and engaging gameplay environments.
               </p>
               <p>
-                I am currently studying Game Design at Futuregames, specializing in Systems Design, while actively working on solo and team-based projects that focus on level blockouts, player flow, interaction design, and technical implementation using Unreal Engine.
+                I studied Game Design at Futuregames Warsaw (2024–2026), specializing in Systems Design. During my six-month Level Design internship at Silkroad Studios, I worked on Fishing Village and Ascension for Yokai Tales: Fox. My work focuses on level blockouts, player flow, traversal, interaction design and technical implementation using Unreal Engine Blueprints.
                   </p>
                 </motion.div>
           </div>
