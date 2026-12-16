@@ -36,7 +36,7 @@ const iconComponents: Record<string, React.ReactNode> = {
 interface ProjectSectionProps {
   category: Project["category"];
   title?: string;
-  id: string;
+  id?: string;
   showHeader?: boolean;
 }
 

@@ -3,6 +3,8 @@ import { useEffect, useId, useRef } from "react";
 import { useGameplayHoverPreview } from "@/hooks/useGameplayHoverPreview";
 import { ExternalLink } from "lucide-react";
 
+const webkitRendering = { WebkitImageRendering: '-webkit-optimize-contrast' } as const;
+
 interface ProjectCardProps {
   title: string;
   description: string;
@@ -144,7 +146,7 @@ const ProjectCard = ({
               className="aspect-video w-full object-cover object-center bg-secondary/80"
               style={{
                 imageRendering: 'auto',
-                WebkitImageRendering: '-webkit-optimize-contrast',
+                ...webkitRendering,
                 willChange: 'auto',
               }}
             />
@@ -273,7 +275,7 @@ const ProjectCard = ({
             className="aspect-video w-full object-cover object-center bg-secondary/80"
             style={{
               imageRendering: 'crisp-edges',
-              WebkitImageRendering: '-webkit-optimize-contrast',
+              ...webkitRendering,
             }}
           />
 
