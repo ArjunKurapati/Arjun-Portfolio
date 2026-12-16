@@ -62,6 +62,9 @@ const SectionRenderer = ({ section, projectId }: SectionRendererProps) => {
         />
       );
     case "levelExperienceCTA":
+      if (projectId && ["the-lost-underworld", "the-light-remains", "let-me-forget"].includes(projectId)) {
+        return <YokaiSteamSection platform="drive" heading="Download the Level" url={section.url || ""} linkLabel="Download on Google Drive (opens in a new tab)" className="my-10 px-4" />;
+      }
       return <LevelExperienceCTA url={section.url} imageUrl={section.imageUrl} />;
     case "overview":
     case "focusAreas":
