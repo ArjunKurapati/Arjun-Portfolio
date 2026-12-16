@@ -1,0 +1,121 @@
+{
+  "site": "https://arjunkurapati.com",
+  "home": {
+    "title": "Arjun Kurapati | Game Designer & Level Designer Portfolio",
+    "description": "Official portfolio of Arjun Kurapati (Kurapati Arjun), Game and Level Designer. Unreal Engine, technical level design, and six months of experience at Silkroad Studios.",
+    "image": "/images/og-image.png",
+    "path": "/"
+  },
+  "projects": {
+    "yokai-tales-fox": {
+      "title": "Yokai Tales: Fox | Arjun Kurapati",
+      "name": "Yokai Tales: Fox",
+      "description": "Level design at Silkroad Studios: Fishing Village gameplay redesign, parkour traversal, and Ascension, a vertical challenge built in two weeks using Unreal Engine Blueprints.",
+      "image": "/images/yokai-tales-fox.jpg",
+      "path": "/projects/yokai-tales-fox"
+    },
+    "the-lost-underworld": {
+      "title": "The Lost Underworld | Arjun Kurapati",
+      "name": "The Lost Underworld",
+      "description": "Solo Unreal Engine 5 action-adventure level design across a moving train and underground ruins, focusing on player flow, scripted events, puzzles and Blueprint implementation.",
+      "image": "/images/lost-underworld-thumb.jpg",
+      "path": "/projects/the-lost-underworld"
+    },
+    "the-light-remains": {
+      "title": "The Light Remains | Arjun Kurapati",
+      "name": "The Light Remains",
+      "description": "Solo Unreal Engine 5 exploration adventure featuring floating islands, environmental storytelling, player guidance through lighting, and Blueprint interactions.",
+      "image": "/images/the-light-remains-thumb.jpg",
+      "path": "/projects/the-light-remains"
+    },
+    "let-me-forget": {
+      "title": "Let Me Forget | Arjun Kurapati",
+      "name": "Let Me Forget",
+      "description": "A personal first-person puzzle exploration project by Arjun Kurapati. Full design breakdown is coming soon.",
+      "image": "/images/let-me-forget.png",
+      "path": "/projects/let-me-forget"
+    },
+    "metro-descent": {
+      "title": "Echoes of Stella | Arjun Kurapati",
+      "name": "Echoes of Stella",
+      "description": "Student-team psychological horror game in Unreal Engine 5, featuring Arjun Kurapati’s level design and Blueprint implementation of doors, traps, triggers and interactions.",
+      "image": "/images/echo-stella-thumb.jpg",
+      "path": "/projects/metro-descent"
+    },
+    "sabershot-jack-of-all-blades": {
+      "title": "Sabershot – Jack of All Blades | Arjun Kurapati",
+      "name": "Sabershot – Jack of All Blades",
+      "description": "Group project featuring Unreal Engine level blockouts, gameplay progression, level streaming, layout iteration and set dressing by Arjun Kurapati.",
+      "image": "/images/sabershot-card.jpg",
+      "path": "/projects/sabershot-jack-of-all-blades"
+    },
+    "puddle-whispers": {
+      "title": "Puddle Whispers | Arjun Kurapati",
+      "name": "Puddle Whispers",
+      "description": "Game jam adventure featuring level layout, environment art, narrative pacing and player flow designed by Arjun Kurapati.",
+      "image": "/images/puddle-whispers-card.jpg",
+      "path": "/projects/puddle-whispers"
+    },
+    "just-my-duck": {
+      "title": "Just My Duck | Arjun Kurapati",
+      "name": "Just My Duck",
+      "description": "Retro RPG team project featuring village layout, hub-and-path structure, encounter placement and spatial storytelling by level designer Arjun Kurapati.",
+      "image": "/images/just-my-duck-card.jpg",
+      "path": "/projects/just-my-duck"
+    },
+    "sushi-2-go": {
+      "title": "Sushi 2 Go | Arjun Kurapati",
+      "name": "Sushi 2 Go",
+      "description": "Futuregames student-team endless runner developed in three weeks, including Arjun Kurapati’s minor contribution to speed-line visual feedback.",
+      "image": "/images/sushi-2-go-card.jpg",
+      "path": "/projects/sushi-2-go"
+    }
+  },
+  "profile": {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Person",
+        "@id": "https://arjunkurapati.com/#person",
+        "name": "Arjun Kurapati",
+        "alternateName": "Kurapati Arjun",
+        "url": "https://arjunkurapati.com/",
+        "jobTitle": "Game Designer & Level Designer",
+        "description": "Arjun Kurapati is a Game Designer and Level Designer based in India, specializing in technical level design, player flow, traversal, blockouts and Unreal Engine Blueprints. He completed a six-month Level Design internship at Silkroad Studios, contributing to Fishing Village and Ascension for Yokai Tales: Fox. He studied Game Design at Futuregames Warsaw (2024–2026) and has a background in 3D art.",
+        "sameAs": [
+          "https://www.linkedin.com/in/arjun-kurapati-469711277/",
+          "https://arjunkurapati.artstation.com/",
+          "https://www.youtube.com/@ArjunKurapati"
+        ],
+        "knowsAbout": [
+          "Game design",
+          "Level design",
+          "Technical level design",
+          "Unreal Engine",
+          "Blueprints",
+          "Player flow",
+          "Parkour traversal",
+          "3D art"
+        ]
+      },
+      {
+        "@type": "ProfilePage",
+        "@id": "https://arjunkurapati.com/#profile",
+        "url": "https://arjunkurapati.com/",
+        "name": "Arjun Kurapati | Game Designer & Level Designer Portfolio",
+        "mainEntity": {
+          "@id": "https://arjunkurapati.com/#person"
+        }
+      },
+      {
+        "@type": "WebSite",
+        "@id": "https://arjunkurapati.com/#website",
+        "url": "https://arjunkurapati.com/",
+        "name": "Arjun Kurapati Portfolio",
+        "publisher": {
+          "@id": "https://arjunkurapati.com/#person"
+        }
+      }
+    ]
+  }
+}
