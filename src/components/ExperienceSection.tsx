@@ -4,24 +4,24 @@ import { ArrowUpRight } from "lucide-react";
 
 const experiences = [
     {
-    period: "2026 – Present",
+    period: "2026",
     title: "Level Designer Intern",
     company: "Silkroad Studios",
     logo: "/images/silkroad%20studios%20timeline%20logo.jpg",
     website: "https://silkroadstudios.net/",
     logoLabel: "Silkroad Studios",
     location: "Denmark • Remote",
-    description: "Designing parkour-focused levels and traversal spaces, with a focus on player flow, movement routes, encounter design, and gameplay spaces using Unreal Engine.",
+    description: "Completed a six-month Level Design internship, redesigning Fishing Village and building the Ascension vertical parkour challenge for Yokai Tales: Fox. Focused on player flow, traversal metrics, playtesting and Unreal Engine Blueprint implementation.",
   },
   {
-    period: "2024 – Present",
+    period: "2024 – 2026",
     title: "Game Design Student (Systems Design Specialization)",
     company: "Futuregames",
     logo: "/images/futruegames%20timeline%20logo.jpg",
     website: "https://futuregames.se/pl/",
     logoLabel: "Futuregames",
     location: "Warsaw, Poland",
-    description: "Studying game design with a focus on systems design, technical level design, and gameplay logic. Actively developing solo and team-based projects using Unreal Engine, with emphasis on player flow, mechanics design, and interactive systems.",
+    description: "Studied game design with a focus on systems design, technical level design, and gameplay logic. Developed solo and team-based projects using Unreal Engine, with emphasis on player flow, mechanics design, and interactive systems.",
   },
   {
     period: "2023 – 2024",

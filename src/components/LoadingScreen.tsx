@@ -213,7 +213,7 @@ const LoadingScreen = ({ onComplete }: LoadingScreenProps) => {
       aria-label="Level reconstruction loading screen"
     >
       <div className="reconstruction-content w-full text-center">
-        <h1 className="font-display text-2xl font-bold tracking-[0.18em] text-foreground sm:text-4xl">ARJUN KURAPATI</h1>
+        <p className="font-display text-2xl font-bold tracking-[0.18em] text-foreground sm:text-4xl">ARJUN KURAPATI</p>
         <p className="mt-2 font-heading text-xs tracking-wide text-muted-foreground sm:text-sm">Game Designer &amp; Level Designer</p>
         <MiniatureLevel />
         <p key={phase} className="reconstruction-message font-body text-sm tracking-wide text-primary" aria-live="polite">{messages[phase]}</p>

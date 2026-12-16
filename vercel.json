@@ -1,8 +1,40 @@
 {
   "rewrites": [
     {
-      "source": "/(.*)",
-      "destination": "/index.html"
+      "source": "/projects/yokai-tales-fox",
+      "destination": "/projects/yokai-tales-fox.html"
+    },
+    {
+      "source": "/projects/the-lost-underworld",
+      "destination": "/projects/the-lost-underworld.html"
+    },
+    {
+      "source": "/projects/the-light-remains",
+      "destination": "/projects/the-light-remains.html"
+    },
+    {
+      "source": "/projects/let-me-forget",
+      "destination": "/projects/let-me-forget.html"
+    },
+    {
+      "source": "/projects/metro-descent",
+      "destination": "/projects/metro-descent.html"
+    },
+    {
+      "source": "/projects/sabershot-jack-of-all-blades",
+      "destination": "/projects/sabershot-jack-of-all-blades.html"
+    },
+    {
+      "source": "/projects/puddle-whispers",
+      "destination": "/projects/puddle-whispers.html"
+    },
+    {
+      "source": "/projects/just-my-duck",
+      "destination": "/projects/just-my-duck.html"
+    },
+    {
+      "source": "/projects/sushi-2-go",
+      "destination": "/projects/sushi-2-go.html"
     }
   ]
 }

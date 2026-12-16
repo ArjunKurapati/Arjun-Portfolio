@@ -81,6 +81,7 @@ const ProjectModal = ({ project, onClose }: ProjectModalProps) => {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
           >
+            <h1 className="sr-only">{project.title}</h1>
             {/* Project Navigation */}
             <ProjectNavigation onClose={handleClose} />
 

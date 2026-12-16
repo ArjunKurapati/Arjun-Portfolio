@@ -157,6 +157,7 @@ const ProjectSection = ({ category, title, id, showHeader = true }: ProjectSecti
               {project.id === "metro-descent" && <StellaGhostPeek />}
               <ProjectCard
                 title={project.title}
+                projectHref={`/projects/${project.id}`}
                 description={project.description}
                 role=""
                 tools={[]}
@@ -169,6 +170,7 @@ const ProjectSection = ({ category, title, id, showHeader = true }: ProjectSecti
                 gameplayPreviewUrl={getGameplayPreview(project)}
                 showItchBadge={Object.prototype.hasOwnProperty.call(itchCardUrls, project.id) || project.id === "sabershot-jack-of-all-blades"}
                 itchUrl={itchCardUrls[project.id]}
+                showDriveBadge={category === "personal" && ["the-lost-underworld", "the-light-remains", "let-me-forget"].includes(project.id)}
                 steamUrl={project.id === "yokai-tales-fox" ? "https://store.steampowered.com/app/2817760/Yokai_Tales_Fox/" : project.id === "metro-descent" ? "https://store.steampowered.com/app/4573570/Echoes_of_Stella/" : undefined}
                 onClick={() => window.dispatchEvent(new CustomEvent('openProject', { detail: { projectId: project.id } }))}
               />

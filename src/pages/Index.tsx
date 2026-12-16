@@ -1,4 +1,4 @@
-import { useState, useMemo, useLayoutEffect } from "react";
+import { useState, useLayoutEffect } from "react";
 import Navigation from "@/components/Navigation";
 import HeroSection from "@/components/HeroSection";
 import HomeSkillsSection from "@/components/HomeSkillsSection";
@@ -12,7 +12,7 @@ import LoadingScreen from "@/components/LoadingScreen";
 import ThemeToggle from "@/components/ThemeToggle";
 import { useBackButtonHandler } from "@/hooks/useBackButtonHandler";
 
-import { Helmet } from "react-helmet-async";
+import Seo from "@/components/Seo";
 import { motion, AnimatePresence } from "framer-motion";
 
 type RefreshWindow = Window & {
@@ -50,40 +50,9 @@ const Index = () => {
   // Handle browser back button
   useBackButtonHandler();
   
-  // Get absolute URL for og:image
-  const ogImageUrl = useMemo(() => {
-    return 'https://arjunkurapati.com/og-image.jpg';
-  }, []);
-
   return (
     <>
-      <Helmet>
-        {/* Basic SEO Metadata */}
-        <title>Kurapati Arjun – Game & Level Designer</title>
-        <meta 
-          name="description" 
-          content="Portfolio of Kurapati Arjun showcasing level design, gameplay systems, and game projects." 
-        />
-        <link rel="canonical" href="https://arjunkurapati.com/" />
-        <meta name="robots" content="index, follow" />
-        
-        {/* Open Graph Meta Tags */}
-        <meta property="og:type" content="website" />
-        <meta property="og:site_name" content="Kurapati Arjun" />
-        <meta property="og:title" content="Kurapati Arjun – Game & Level Designer" />
-        <meta property="og:description" content="Portfolio of Kurapati Arjun showcasing level design, gameplay systems, and game projects." />
-        <meta property="og:url" content="https://arjunkurapati.com/" />
-        <meta property="og:image" content={ogImageUrl} />
-        <meta property="og:image:width" content="1200" />
-        <meta property="og:image:height" content="630" />
-        
-        {/* Twitter / X Card Meta Tags */}
-        <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" content="Kurapati Arjun – Game & Level Designer" />
-        <meta name="twitter:description" content="Portfolio of Kurapati Arjun showcasing level design, gameplay systems, and game projects." />
-        <meta name="twitter:image" content={ogImageUrl} />
-        <meta name="twitter:creator" content="Kurapati Arjun" />
-      </Helmet>
+      <Seo />
 
       {/* Loading screen */}
       <AnimatePresence>
