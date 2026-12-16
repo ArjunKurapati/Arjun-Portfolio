@@ -157,6 +157,7 @@ const ProjectSection = ({ category, title, id, showHeader = true }: ProjectSecti
               {project.id === "metro-descent" && <StellaGhostPeek />}
               <ProjectCard
                 title={project.title}
+                projectHref={`/projects/${project.id}`}
                 description={project.description}
                 role=""
                 tools={[]}
