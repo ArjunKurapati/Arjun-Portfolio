@@ -20,6 +20,7 @@ interface ProjectCardProps {
   showItchBadge?: boolean;
   itchUrl?: string;
   showDriveBadge?: boolean;
+  projectHref?: string;
 }
 
 const PlatformBadge = ({ title, url, platform = "itch" }: { title: string; url?: string; platform?: "itch" | "drive" }) => {
@@ -68,6 +69,7 @@ const ProjectCard = ({
   showItchBadge = false,
   itchUrl,
   showDriveBadge = false,
+  projectHref,
 }: ProjectCardProps) => {
   const steamGradientId = useId();
   const preview = useGameplayHoverPreview(imageOnly ? gameplayPreviewUrl : undefined);
@@ -184,6 +186,16 @@ const ProjectCard = ({
                 style={{ transform: "scaleX(0)" }}
               />
             </div>
+          )}
+
+          {projectHref && (
+            <a href={projectHref} aria-label={`Explore ${title}`} className="absolute inset-0 z-[12] rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset" onClick={(event) => {
+              if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) { event.stopPropagation(); return; }
+              event.preventDefault();
+              event.stopPropagation();
+              preview.stop();
+              onClick?.();
+            }} />
           )}
 
           {steamUrl ? (
