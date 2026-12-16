@@ -274,7 +274,9 @@ const HeroSection = ({ isLoading }: HeroSectionProps) => {
   }, []);
 
   return (
-    <section className="relative w-full overflow-hidden">
+    <section className="relative w-full overflow-hidden" aria-label="Arjun Kurapati — Game Designer and Level Designer">
+      {/* Accessible text equivalent of the name and profession already displayed in the hero video. */}
+      <h1 className="sr-only">Arjun Kurapati — Game Designer &amp; Level Designer</h1>
       {/* Cinematic background video container */}
       <div className="relative w-full aspect-[21/9] overflow-hidden">
         <video
