@@ -14,7 +14,7 @@ const experiences = [
     description: "Joined the Mortalis development team as a Junior Level Designer.",
   },
     {
-    period: "2026",
+    period: "April – October 2026",
     title: "Level Designer Intern",
     company: "Silkroad Studios",
     logo: "/images/silkroad%20studios%20timeline%20logo.jpg",
