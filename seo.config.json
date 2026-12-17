@@ -2,7 +2,7 @@
   "site": "https://arjunkurapati.com",
   "home": {
     "title": "Arjun Kurapati | Game Designer & Level Designer Portfolio",
-    "description": "Official portfolio of Arjun Kurapati (Kurapati Arjun), Game and Level Designer. Unreal Engine, technical level design, and six months of experience at Silkroad Studios.",
+    "description": "Official portfolio of Arjun Kurapati (Kurapati Arjun), Junior Level Designer at Mortalis Game. Unreal Engine, technical level design and former Silkroad Studios intern.",
     "image": "/images/og-image.png",
     "path": "/"
   },
@@ -80,8 +80,8 @@
         "name": "Arjun Kurapati",
         "alternateName": "Kurapati Arjun",
         "url": "https://arjunkurapati.com/",
-        "jobTitle": "Game Designer & Level Designer",
-        "description": "Arjun Kurapati is a Game Designer and Level Designer based in India, specializing in technical level design, player flow, traversal, blockouts and Unreal Engine Blueprints. He completed a six-month Level Design internship at Silkroad Studios, contributing to Fishing Village and Ascension for Yokai Tales: Fox. He studied Game Design at Futuregames Warsaw (2024–2026) and has a background in 3D art.",
+        "jobTitle": "Junior Level Designer",
+        "description": "Arjun Kurapati is a Game Designer and Level Designer based in India, currently a Junior Level Designer at Mortalis Game, specializing in technical level design, player flow, traversal, blockouts and Unreal Engine Blueprints. He completed a six-month Level Design internship at Silkroad Studios, contributing to Fishing Village and Ascension for Yokai Tales: Fox. He studied Game Design at Futuregames Warsaw (2024–2026) and has a background in 3D art.",
         "sameAs": [
           "https://www.linkedin.com/in/arjun-kurapati-469711277/",
           "https://arjunkurapati.artstation.com/",
@@ -96,7 +96,12 @@
           "Player flow",
           "Parkour traversal",
           "3D art"
-        ]
+        ],
+        "worksFor": {
+          "@type": "Organization",
+          "name": "Mortalis Game",
+          "url": "https://mortalisgame.com/"
+        }
       },
       {
         "@type": "ProfilePage",

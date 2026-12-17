@@ -3,8 +3,18 @@ import { useRef } from "react";
 import { ArrowUpRight } from "lucide-react";
 
 const experiences = [
+  {
+    period: "December 2026 – Present",
+    title: "Junior Level Designer",
+    company: "Mortalis Game",
+    logo: "data:image/webp;base64,UklGRjIEAABXRUJQVlA4ICYEAACQFQCdASpaAFoAPm00lUgkIyIhI5QLgIANiWkAE9hfdefY8b+xeUOe3/l96gd6OwpvWVyvfu6l+Br+U/2/8xOZFoAfx7+c/7P7kvji/yfuZ9u/0T/w/8J8Cn6uf7HsYehX+wBZxwzSUehU4rGXFeXhDO7Cc/wutKTnPSjnKRJj2rOgwus+stR6fqpsk7KgvFYhWO/CLh4t2Ih/F/zmVZp9LOAgN40p0RUriOpL3ONfERHFxaPAAP78qABWeS5Nlbe9/IN4uhP5rAAh6UbZLGdxK5ha8vL+VkPr1CWFn8/mERWFVv8tZP6m5MLW5J5AyZSFO2s/Lpx//Q7f6m3OCJYdozGSPhw9XT7oxeR3E7l1tvq7ao3BZEYsYP/oWdWkiPkeS2wnZrATjwsgsIKhjt6q7V+9ocJx+0DH0XPLKT7yGxb7LOFY7u1MA5oSI/ShXYT8NcYXtEt1sfoBefjeXKdTmr2SaEwihoNj8HBaPzsbqua0VNEYHCRITJzzpY4LpgZJyL3FsUaYX1uJzOOwc0tdRS57jJ0Cn9Ian4ytfYo3U+qmik6LVCpadbv/0ECHFHBd0T4y1p+S5lh+NIgLnITVL/wzYbTHgiYtkGTuuViJ90Hy5qAS2niDXV21hh7YlhCJrfgFj5v6OzUjgM60osD9yXdMzNBaYUofQ3UqxNv3W17ObskINQfIuNlH4YWxbspLdExNj7HIYwFM1nFqnD/5PntzEAgL0UXeX/p7pOXom1NU5+NJRoM2yZRyt06dr/HDoClMyrs1c7M1lyG4GlQq6zdPh2jQiONXexft5jcgqk0nnMkEbt/wyizCNtpLqMooBD+6iYKdgazDxfivLAG/bYlWXtJ5AC74b0NVSrNXA5F+35dW5PGGznPwUIvI7r+rKUegyifv21gG16jOEHcl71bl3m2PJToT/J5FQsJj9p+PJwVi2+Sr+n/zH3g9HSfzBrGNTxK3SFGWwWJF++DAeZx8lU/i8ZxehDCG+v7sqaPYvNlKXIuuyvUw7NPE5brBsrwTCx/3AxL1eWgH3+BC8XKTq8hozmduSQ1z7JPXngEcPbzsdWRliDwJ0Hx8F6EzNuY0r/nvBxo/ueMDYD/Zf+V8p0CKcwQ5271ixv8GVuFuRznApiqcXkvcbyZBY0xT4bTWtGtqBjyY2ajDR4opBIWDbQO2q0KGqNDjKMNc33DXgUW1trG0RHGzohdE9xwYDnDf1k21dYNX1T2T09IucCtXPMWBRxzd4Z0t/Mav5ebf8SSYf1yB/8hlH/5KseRjNPBAl6hRLlw8l+Fg8bn+c8yN3NhsZK7EDogGbjQz7nvYWC1BdX4FA1HLllvniGgwbOe3938aOxnn/3O968FXylPQq8MzD3xJ0X9XvhS+JhDSTBLyFSgg3Qdx4oVblJXbOAAAAAA=",
+    website: "https://mortalisgame.com/",
+    logoLabel: "Mortalis Game",
+    location: "Remote",
+    description: "Joined the Mortalis development team as a Junior Level Designer.",
+  },
     {
-    period: "2026",
+    period: "April – October 2026",
     title: "Level Designer Intern",
     company: "Silkroad Studios",
     logo: "/images/silkroad%20studios%20timeline%20logo.jpg",

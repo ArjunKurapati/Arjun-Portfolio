@@ -44,7 +44,7 @@ const AboutSection = () => {
               transition={{ duration: 0.8, delay: 0.3 }}
             >
               <p>
-                My name is Arjun Kurapati, a Game Designer and Level Designer based in India, with a strong interest in Technical Level Design.
+                My name is Arjun Kurapati, a Game Designer and Level Designer based in India, currently working as a Junior Level Designer at Mortalis Game, with a strong interest in Technical Level Design.
               </p>
               <p>
                 I began my journey in game-related fields in 2020, starting with a background in visual arts, animation, and 3D art. Over time, this foundation evolved into a strong focus on level design, where I apply my understanding of space, scale, and visual composition to create clear and engaging gameplay environments.
