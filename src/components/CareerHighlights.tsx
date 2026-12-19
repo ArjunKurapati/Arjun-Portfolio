@@ -18,8 +18,8 @@ const slides = [
 ];
 
 const MILESTONE_ENTER_MS = 800;
-const MILESTONE_HOLD_MS = 5000;
-const MILESTONE_EXIT_MS = 600;
+// Retain the revealed state across SPA navigation; a full refresh resets it.
+let milestoneRevealed = false;
 
 const controlClass = "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white/75 transition-colors hover:bg-violet-400/15 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300 motion-reduce:transition-none";
 
@@ -67,17 +67,18 @@ const CareerHighlights = ({ isLoading }: { isLoading: boolean }) => {
   const [hidden, setHidden] = useState(() => document.hidden);
   const [projectOpen, setProjectOpen] = useState(() => window.location.pathname.startsWith("/projects/"));
   const reduceMotion = useReducedMotion();
-  const [showMilestone, setShowMilestone] = useState(false);
-  const milestoneShown = useRef(false);
+  const [showMilestone, setShowMilestone] = useState(() => milestoneRevealed);
+  const [animateMilestoneOnMount] = useState(() => !milestoneRevealed);
+  const milestoneShown = useRef(milestoneRevealed);
   const milestoneTrack = useRef<HTMLDivElement>(null);
   const [milestoneOffscreenX, setMilestoneOffscreenX] = useState(() => -window.innerWidth);
   const milestoneSoundDeadline = useRef(0);
   const milestoneAudio = useRef<AudioContext | null>(null);
   const milestoneVisible = useRef(false);
-  const milestoneSoundPlayed = useRef(false);
+  const milestoneSoundPlayed = useRef(milestoneRevealed);
 
   const tryMilestoneSound = useCallback(() => {
-    if (milestoneSoundPlayed.current || (milestoneShown.current && !milestoneVisible.current) ||
+    if (milestoneSoundPlayed.current || (milestoneShown.current && (!milestoneVisible.current || performance.now() > milestoneSoundDeadline.current)) ||
         document.hidden || window.location.pathname !== "/") return;
 
     try {
@@ -123,12 +124,16 @@ const CareerHighlights = ({ isLoading }: { isLoading: boolean }) => {
   // Play only while the achievement is visible; never replay a blocked sound later.
   useEffect(() => {
     milestoneVisible.current = showMilestone;
+    let releaseTimer: number | undefined;
     if (showMilestone) {
       // A short allowance for audio initialization keeps the chime tied to entry.
       milestoneSoundDeadline.current = performance.now() + 200;
       tryMilestoneSound();
+      // The chime is shorter than one second; release the audio device afterward.
+      releaseTimer = window.setTimeout(closeMilestoneAudio, 1200);
     }
     return () => {
+      if (releaseTimer !== undefined) window.clearTimeout(releaseTimer);
       milestoneVisible.current = false;
       if (showMilestone) closeMilestoneAudio();
     };
@@ -152,8 +157,12 @@ const CareerHighlights = ({ isLoading }: { isLoading: boolean }) => {
     };
   }, []);
 
+  useEffect(() => {
+    if (hidden || projectOpen) closeMilestoneAudio();
+  }, [hidden, projectOpen, closeMilestoneAudio]);
+
   // Measure the destination's right edge so the entire card (and shadow)
-  // starts and ends beyond the viewport, at any desktop or mobile width.
+  // starts beyond the viewport, at any desktop or mobile width.
   useEffect(() => {
     const measure = () => {
       const bounds = milestoneTrack.current?.getBoundingClientRect();
@@ -167,26 +176,17 @@ const CareerHighlights = ({ isLoading }: { isLoading: boolean }) => {
     return () => window.removeEventListener("resize", measure);
   }, []);
 
-  // Reveal the milestone once per homepage visit, after the intro has finished.
+  // Reveal once per page refresh, and keep it mounted after the entrance.
   useEffect(() => {
-    if (isLoading || hidden || projectOpen) {
-      setShowMilestone(false);
-      return;
-    }
-    if (milestoneShown.current) return;
+    if (isLoading || hidden || projectOpen || milestoneShown.current) return;
 
-    let hideTimer: number | undefined;
     const showTimer = window.setTimeout(() => {
       milestoneShown.current = true;
+      milestoneRevealed = true;
       setShowMilestone(true);
-      const entranceDuration = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : MILESTONE_ENTER_MS;
-      hideTimer = window.setTimeout(() => setShowMilestone(false), entranceDuration + MILESTONE_HOLD_MS);
     }, 2000);
 
-    return () => {
-      window.clearTimeout(showTimer);
-      if (hideTimer !== undefined) window.clearTimeout(hideTimer);
-    };
+    return () => window.clearTimeout(showTimer);
   }, [isLoading, hidden, projectOpen]);
 
   const autoplay = !reduceMotion && !paused && !hovered && !focused && !hidden && !projectOpen && !isLoading;
@@ -292,34 +292,28 @@ const CareerHighlights = ({ isLoading }: { isLoading: boolean }) => {
         </div>
       </section>
       {/* Separate milestone toast: aligned beneath the carousel on desktop. */}
-      <div ref={milestoneTrack} className="pointer-events-none fixed inset-x-0 bottom-16 z-50 flex justify-center xl:absolute xl:bottom-auto xl:top-full xl:mt-5" aria-live="polite" aria-atomic="true">
-        <AnimatePresence>
-          {showMilestone && (
-            <motion.a
-              key="linkedin-milestone"
-              href={linkedInHighlight.website}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="New achievement: 7,000+ LinkedIn followers. Visit LinkedIn profile (opens in a new tab)"
-              initial={{ x: reduceMotion ? 0 : milestoneOffscreenX }}
-              animate={{
-                x: 0,
-                transition: { duration: reduceMotion ? 0 : MILESTONE_ENTER_MS / 1000, ease: [0.16, 1, 0.3, 1] },
-              }}
-              exit={{
-                x: reduceMotion ? 0 : milestoneOffscreenX,
-                transition: { duration: reduceMotion ? 0 : MILESTONE_EXIT_MS / 1000, ease: [0.4, 0, 1, 1] },
-              }}
-              className="pointer-events-auto flex w-[calc(100%-2rem)] max-w-[280px] items-center gap-2.5 rounded-lg border border-violet-400/45 bg-[#100d1b]/95 px-3 py-3 text-left text-white shadow-[0_0_16px_rgba(139,92,246,0.20)] backdrop-blur-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300 xl:w-full"
-            >
-              <img src={linkedInHighlight.image} alt="" className="h-8 w-8 shrink-0 object-contain" />
-              <span className="min-w-0">
-                <span className="block font-heading text-[10px] font-medium uppercase tracking-[0.12em] text-violet-200">New Achievement</span>
-                <span className="mt-0.5 block font-heading text-xs font-semibold leading-tight">7,000+ LinkedIn Followers</span>
-              </span>
-            </motion.a>
-          )}
-        </AnimatePresence>
+      <div ref={milestoneTrack} className="pointer-events-none fixed inset-x-0 bottom-16 z-50 flex justify-center xl:absolute xl:bottom-auto xl:top-full xl:mt-5" aria-live="polite" aria-atomic="true" style={{ visibility: projectOpen || isLoading ? "hidden" : undefined }}>
+        {showMilestone && (
+          <motion.a
+            key="linkedin-milestone"
+            href={linkedInHighlight.website}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="New achievement: 7,000+ LinkedIn followers. Visit LinkedIn profile (opens in a new tab)"
+            initial={animateMilestoneOnMount ? { x: reduceMotion ? 0 : milestoneOffscreenX } : false}
+            animate={{
+              x: 0,
+              transition: { duration: reduceMotion ? 0 : MILESTONE_ENTER_MS / 1000, ease: [0.16, 1, 0.3, 1] },
+            }}
+            className="pointer-events-auto flex w-[calc(100%-2rem)] max-w-[280px] items-center gap-2.5 rounded-lg border border-violet-400/45 bg-[#100d1b]/95 px-3 py-3 text-left text-white shadow-[0_0_16px_rgba(139,92,246,0.20)] backdrop-blur-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300 xl:w-full"
+          >
+            <img src={linkedInHighlight.image} alt="" className="h-8 w-8 shrink-0 object-contain" />
+            <span className="min-w-0">
+              <span className="block font-heading text-[10px] font-medium uppercase tracking-[0.12em] text-violet-200">New Achievement</span>
+              <span className="mt-0.5 block font-heading text-xs font-semibold leading-tight">7,000+ LinkedIn Followers</span>
+            </span>
+          </motion.a>
+        )}
       </div>
     </div>
   );
