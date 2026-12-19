@@ -17,7 +17,10 @@ jobs:
       - run: npm run build
       - run: pip install playwright && python -m playwright install --with-deps chromium
       - run: |
-          npm run preview -- --host 127.0.0.1 > /tmp/portfolio-server.log 2>&1 &
+          npm run preview -- --host 127.0.0.1 --port 4173 --strictPort > /tmp/portfolio-server.log 2>&1 &
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4173/ -o /dev/null && break; sleep 1; done
+          cat /tmp/portfolio-server.log
+          curl -fsS http://127.0.0.1:4173/ -o /dev/null
           cat > /tmp/refresh.py <<'PY'
           from playwright.sync_api import sync_playwright
           import math, time
@@ -78,7 +81,9 @@ jobs:
                   for i in range(1,6):
                       page.reload(wait_until='domcontentloaded')
                       if mode=='user-gesture-required':
-                          if i%2: page.mouse.click(740,240)
+                          if i%2:
+                              page.locator('main').wait_for(state='attached',timeout=30000)
+                              page.mouse.click(740,240)
                           else:
                               page.locator('[data-home-music-toggle]').wait_for(timeout=30000)
                               print('before gesture',state(page),flush=True)
