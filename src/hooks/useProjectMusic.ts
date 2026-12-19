@@ -10,7 +10,7 @@ const MUSIC_URLS: Record<string, string> = {
 };
 const CROSSFADE_MS = 2000;
 const VIDEO_EVENTS = ["play", "playing", "pause", "ended", "volumechange", "emptied", "loadedmetadata"];
-const targetVolume = (id: string) => id === HOME ? 0.0675 : 0.25;
+const targetVolume = (id: string) => id === HOME ? 0.0253 : 0.25;
 
 interface Track {
   id: string;
