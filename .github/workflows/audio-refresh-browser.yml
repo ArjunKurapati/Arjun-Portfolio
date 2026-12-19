@@ -1,4 +1,4 @@
-name: Audio refresh browser regression
+name: Audio preference and refresh browser regression
 on:
   push:
     branches: [test/audio-refresh-chromium]
@@ -26,6 +26,19 @@ jobs:
           import math, time
           instrument = """(() => {
             const items = [];
+            if (window.__forceAudioBlock) {
+              let unlocked = false;
+              for (const event of ['pointerup','click','touchend','keydown']) {
+                document.addEventListener(event, e => { if(e.isTrusted) unlocked = true; }, true);
+              }
+              const play = HTMLMediaElement.prototype.play;
+              HTMLMediaElement.prototype.play = function() {
+                if (!unlocked && this.src.includes('homepage-background-music.mp3')) {
+                  return Promise.reject(new DOMException('Controlled autoplay denial','NotAllowedError'));
+                }
+                return play.call(this);
+              };
+            }
             const Original = window.Audio;
             window.Audio = function(...args) {
               const audio = new Original(...args);
@@ -67,27 +80,41 @@ jobs:
               b=state(page)
               assert len(b)==1 and b[0]['time']>a[0]['time'] and b[0]['volume']>0, (a,b)
               assert page.locator('[data-home-music-toggle]').get_attribute('aria-pressed')=='true', b
+              assert page.locator('[data-home-music-toggle] svg.lucide-volume-2').count()==1
+              assert page.locator('#home-music-status').count()==0
               print(label, b, flush=True)
+          def blocked_ui(page,label):
+              page.locator('#home-music-status').wait_for(timeout=30000)
+              assert page.locator('[data-home-music-toggle]').get_attribute('aria-pressed')=='true'
+              assert page.locator('[data-home-music-toggle] svg.lucide-volume-2').count()==1
+              assert page.locator('[data-home-music-toggle] svg.lucide-volume-x').count()==0
+              assert page.evaluate('localStorage.getItem("portfolio-soundtrack-muted")') != 'true'
+              assert not any(not s['paused'] and s['gain'] and s['gain']>0 for s in state(page))
+              print(label,'enabled icon, interaction prompt, no audible output, preference unchanged',state(page),flush=True)
           time.sleep(3)
           with sync_playwright() as p:
               for mode in ['no-user-gesture-required','user-gesture-required']:
                   browser=p.chromium.launch(args=['--autoplay-policy='+mode])
                   page=browser.new_page(viewport={'width':1440,'height':900})
-                  page.add_init_script(instrument)
+                  page.add_init_script(('window.__forceAudioBlock=true;' if mode=='user-gesture-required' else '')+instrument)
                   page.goto(home,wait_until='domcontentloaded')
                   page.locator('[data-home-music-toggle]').wait_for(timeout=30000)
-                  if mode=='user-gesture-required': page.mouse.click(740,240)
+                  if mode=='user-gesture-required':
+                      blocked_ui(page,'initial controlled blocked')
+                      page.mouse.click(740,240)
                   verify(page,mode+' first visit')
+                  page.locator('[data-home-music-toggle]').click()
+                  assert page.evaluate('localStorage.getItem("portfolio-soundtrack-muted")')=='true'
+                  page.locator('[data-home-music-toggle]').click()
+                  assert page.evaluate('localStorage.getItem("portfolio-soundtrack-muted")')=='false'
+                  verify(page,'explicit enable saved')
                   for i in range(1,6):
                       page.reload(wait_until='domcontentloaded')
                       if mode=='user-gesture-required':
-                          if i%2:
-                              page.locator('main').wait_for(state='attached',timeout=30000)
-                              page.mouse.click(740,240)
-                          else:
-                              page.locator('[data-home-music-toggle]').wait_for(timeout=30000)
-                              print('before gesture',state(page),flush=True)
-                              page.keyboard.press('Tab')
+                          blocked_ui(page,'controlled blocked refresh '+str(i))
+                          assert page.evaluate('localStorage.getItem("portfolio-soundtrack-muted")')=='false'
+                          if i%2: page.mouse.click(740,240)
+                          else: page.keyboard.press('Tab')
                       verify(page,mode+' refresh '+str(i))
                   page.locator('[data-home-music-toggle]').click()
                   page.reload(wait_until='domcontentloaded')
@@ -95,6 +122,9 @@ jobs:
                   page.mouse.click(740,240)
                   page.wait_for_timeout(1000)
                   assert page.locator('[data-home-music-toggle]').get_attribute('aria-pressed')=='false'
+                  assert page.evaluate('localStorage.getItem("portfolio-soundtrack-muted")')=='true'
+                  assert page.locator('[data-home-music-toggle] svg.lucide-volume-x').count()==1
+                  assert page.locator('#home-music-status').count()==0
                   assert not any(not s['paused'] and s['gain'] and s['gain']>0 for s in state(page))
                   print('explicit mute persisted',state(page),flush=True)
                   page.locator('[data-home-music-toggle]').click()

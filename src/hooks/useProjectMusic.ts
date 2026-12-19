@@ -32,6 +32,7 @@ interface Track {
   ready: boolean;
   pending: boolean;
   failed: boolean;
+  autoplayBlocked: boolean;
   generation: number;
 }
 
@@ -40,6 +41,7 @@ interface MusicSnapshot {
   playing: boolean;
   suspended: boolean;
   muted: boolean;
+  awaitingInteraction: boolean;
 }
 
 const routeFromLocation = () => {
@@ -52,11 +54,12 @@ const routeFromLocation = () => {
 const tracks = new Map<string, Track>();
 const subscribers = new Set<() => void>();
 const projectScopes = new Map<string, HTMLElement>();
-let snapshot: MusicSnapshot = { route: null, playing: false, suspended: false, muted: readMute() };
+// Restore the explicit preference before creating any audio or UI snapshot.
+let muted = readMute();
+let snapshot: MusicSnapshot = { route: null, playing: false, suspended: false, muted, awaitingInteraction: false };
 let route: string | null = null;
 let loading = true;
 let mounted = false;
-let muted = readMute();
 let blurred = false;
 let externalStopped = false;
 let frame = 0;
@@ -83,9 +86,13 @@ const publish = () => {
       (track.gain ? track.gain.gain.value > 0 : track.level > 0),
     suspended: videoBlocked() && !muted && !externalStopped,
     muted,
+    // Browser permission is transient; never write it to the user's preference.
+    awaitingInteraction: !!track && desired() === track.id &&
+      (track.autoplayBlocked || (!!track.gain && context?.state === "suspended")),
   };
   if (next.route === snapshot.route && next.playing === snapshot.playing &&
-      next.suspended === snapshot.suspended && next.muted === snapshot.muted) return;
+      next.suspended === snapshot.suspended && next.muted === snapshot.muted &&
+      next.awaitingInteraction === snapshot.awaitingInteraction) return;
   snapshot = next;
   subscribers.forEach(listener => listener());
 };
@@ -203,7 +210,7 @@ const getTrack = (id: string): Track => {
     }
   } catch { /* use native element volume if Web Audio is unavailable */ }
 
-  const track: Track = { id, audio, gain, level: 0, ready: false, pending: false, failed: false, generation: 0 };
+  const track: Track = { id, audio, gain, level: 0, ready: false, pending: false, failed: false, autoplayBlocked: false, generation: 0 };
   tracks.set(id, track);
   audio.addEventListener("error", () => {
     track.failed = true;
@@ -246,13 +253,15 @@ const startTrack = (track: Track, trustedRetry = false) => {
       return;
     }
     track.ready = true;
+    track.autoplayBlocked = false;
     // A suspended context is not a failed media request. Keep the element
     // alive at zero gain until a permitted gesture resumes the context.
     reconcile();
-  }).catch(() => {
+  }).catch((error: unknown) => {
     if (generation !== track.generation) return;
     track.pending = false;
     track.ready = false;
+    track.autoplayBlocked = error instanceof DOMException && error.name === "NotAllowedError";
     publish();
   });
 };
@@ -293,10 +302,9 @@ const selectRoute = (next: string | null) => {
 };
 
 const toggleMusic = () => {
-  if (snapshot.playing || snapshot.suspended) {
-    muted = true;
-  } else {
-    muted = false;
+  // Toggle the stored preference, not whether the browser currently plays.
+  muted = !muted;
+  if (!muted) {
     externalStopped = false;
     const track = route ? tracks.get(route) : undefined;
     if (track?.failed) {
@@ -451,6 +459,8 @@ export const useProjectMusic = (projectId: string | undefined, scopeRef: RefObje
     active: Boolean(projectId && MUSIC_URLS[projectId]),
     playing: state.route === projectId && state.playing,
     suspended: state.route === projectId && state.suspended,
+    muted: state.muted,
+    awaitingInteraction: state.route === projectId && state.awaitingInteraction,
     toggle: toggleMusic,
     closeWithFade,
   };
