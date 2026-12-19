@@ -11,9 +11,14 @@ const MUSIC_URLS: Record<string, string> = {
 const CROSSFADE_MS = 2000;
 const MUTE_KEY = "portfolio-soundtrack-muted";
 const readMute = () => {
+  try {
+    const saved = localStorage.getItem(MUTE_KEY);
+    if (saved !== null) return saved === "true";
+  } catch { /* storage may be restricted */ }
   try { return sessionStorage.getItem(MUTE_KEY) === "true"; } catch { return false; }
 };
 const saveMute = (value: boolean) => {
+  try { localStorage.setItem(MUTE_KEY, String(value)); } catch { /* storage may be restricted */ }
   try { sessionStorage.setItem(MUTE_KEY, String(value)); } catch { /* storage may be restricted */ }
 };
 const VIDEO_EVENTS = ["play", "playing", "pause", "ended", "volumechange", "emptied", "loadedmetadata"];
@@ -47,7 +52,7 @@ const routeFromLocation = () => {
 const tracks = new Map<string, Track>();
 const subscribers = new Set<() => void>();
 const projectScopes = new Map<string, HTMLElement>();
-let snapshot: MusicSnapshot = { route: null, playing: false, suspended: false, muted: false };
+let snapshot: MusicSnapshot = { route: null, playing: false, suspended: false, muted: readMute() };
 let route: string | null = null;
 let loading = true;
 let mounted = false;
@@ -74,8 +79,8 @@ const publish = () => {
   const track = route ? tracks.get(route) : undefined;
   const next: MusicSnapshot = {
     route,
-    playing: !!track && track.ready && !track.audio.paused &&
-      (!track.gain || context?.state === "running"),
+    playing: !!track && audible(track) && track.audio.volume > 0 &&
+      (track.gain ? track.gain.gain.value > 0 : track.level > 0),
     suspended: videoBlocked() && !muted && !externalStopped,
     muted,
   };
@@ -91,12 +96,15 @@ const subscribe = (listener: () => void) => {
 const getSnapshot = () => snapshot;
 const useMusicSnapshot = () => useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 
-const desired = () => mounted && !muted && !blurred && !document.hidden &&
-  !externalStopped && !videoBlocked() && !(route === HOME && loading) &&
-  route && MUSIC_URLS[route] ? route : null;
+// Playback intent is distinct from the audible target: an unlocked homepage
+// track may remain running silently during the intro, then fade in without
+// making a second (potentially blocked) play() request.
+const intended = () => mounted && !muted && !blurred && !document.hidden &&
+  !externalStopped && !videoBlocked() && route && MUSIC_URLS[route] ? route : null;
+const desired = () => route === HOME && loading ? null : intended();
 
 const audible = (track: Track) => track.ready && !track.audio.paused &&
-  (!track.gain || context?.state === "running");
+  !track.audio.muted && (!track.gain || context?.state === "running");
 
 const setLevel = (track: Track, level: number) => {
   track.level = Math.max(0, Math.min(targetVolume(track.id), level));
@@ -140,7 +148,7 @@ const fadeTo = (incoming: string | null) => {
   const to = (track: Track) => track.id === incoming && track.ready ? targetVolume(track.id) : 0;
   const finish = () => {
     tracks.forEach(track => {
-      if (track.id !== desired()) pauseTrack(track, track.id !== route);
+      if (track.id !== intended()) pauseTrack(track, track.id !== route);
     });
     publish();
   };
@@ -153,6 +161,7 @@ const fadeTo = (incoming: string | null) => {
     if (generation !== fadeGeneration || !mounted) return;
     const t = Math.min(1, (now - start) / CROSSFADE_MS);
     from.forEach((level, track) => setLevel(track, level + (to(track) - level) * t));
+    publish();
     if (t < 1) frame = requestAnimationFrame(step);
     else {
       frame = 0;
@@ -169,6 +178,7 @@ const getTrack = (id: string): Track => {
   audio.preload = "metadata";
   audio.loop = true;
   audio.volume = 0;
+  audio.muted = false;
   audio.src = MUSIC_URLS[id];
   let gain: GainNode | null = null;
   // Web Audio gain supports smooth fades on mobile browsers that restrict
@@ -178,7 +188,7 @@ const getTrack = (id: string): Track => {
       context = typeof AudioContext === "undefined" ? null : new AudioContext();
       context?.addEventListener("statechange", () => {
         if (!mounted) return;
-        if (context?.state === "running" && !(route === HOME && loading)) reconcile();
+        if (context?.state === "running") reconcile();
         else publish();
       });
     }
@@ -207,6 +217,8 @@ const getTrack = (id: string): Track => {
       publish();
     }
   });
+  audio.addEventListener("playing", publish);
+  audio.addEventListener("volumechange", publish);
   return track;
 };
 
@@ -216,42 +228,27 @@ const resumeContext = () => {
   // harmless and another trusted gesture can retry.
   const current = context;
   void current.resume().then(() => {
-    if (mounted && context === current && !(route === HOME && loading)) reconcile();
+    if (mounted && context === current) reconcile();
   }).catch(() => {});
 };
 
 const startTrack = (track: Track, trustedRetry = false) => {
   if (track.failed || (track.pending && !trustedRetry) || (track.ready && !track.audio.paused)) return;
   const generation = ++track.generation;
-  const previousTime = track.audio.currentTime;
   track.pending = true;
+  track.audio.muted = false;
   setLevel(track, 0);
   void track.audio.play().then(() => {
     if (generation !== track.generation) return;
     track.pending = false;
-    if (desired() !== track.id) {
-      // A gesture during the intro unlocks this element at zero gain.
-      // Stop the priming playback without advancing the homepage position.
+    if (intended() !== track.id) {
       pauseTrack(track, track.id !== route);
-      if (track.id === HOME && route === HOME && loading) {
-        try { track.audio.currentTime = previousTime; } catch { /* metadata not available */ }
-      }
       return;
     }
     track.ready = true;
-    if (audible(track)) {
-      fadeTo(track.id);
-    } else {
-      // Media.play() and AudioContext.resume() may resolve in either order.
-      // Do not cancel a valid play request while the context is unlocking.
-      window.setTimeout(() => {
-        if (generation !== track.generation || audible(track)) return;
-        pauseTrack(track);
-        try { track.audio.currentTime = previousTime; } catch { /* metadata not available */ }
-        publish();
-      }, 1200);
-    }
-    publish();
+    // A suspended context is not a failed media request. Keep the element
+    // alive at zero gain until a permitted gesture resumes the context.
+    reconcile();
   }).catch(() => {
     if (generation !== track.generation) return;
     track.pending = false;
@@ -269,7 +266,7 @@ const reconcile = (trustedRetry = false) => {
   }
   const next = desired();
   tracks.forEach(track => {
-    if (track.id !== next && track.pending && track.level === 0) {
+    if (track.id !== intended() && track.pending && track.level === 0) {
       pauseTrack(track, track.id !== route);
     }
   });
@@ -354,7 +351,7 @@ const mountMixer = (isLoading: boolean) => {
       return;
     }
     const track = route ? tracks.get(route) : undefined;
-    if (!track || !audible(track)) reconcile(true);
+    if (!track || !audible(track) || track.level === 0) reconcile(true);
   };
   const click = (event: MouseEvent) => {
     if (!(event.target instanceof Element)) return;
