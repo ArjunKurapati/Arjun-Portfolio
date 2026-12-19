@@ -114,13 +114,20 @@ const Index = () => {
             type="button"
             data-home-music-toggle
             onClick={homepageMusic.toggle}
-            aria-label={homepageMusic.playing ? "Mute background music" : "Enable background music"}
-            aria-pressed={homepageMusic.playing}
-            title={homepageMusic.playing ? "Mute background music" : "Enable background music"}
+            aria-label={!homepageMusic.muted ? "Mute background music" : "Enable background music"}
+            aria-pressed={!homepageMusic.muted}
+            aria-describedby={homepageMusic.awaitingInteraction ? "home-music-status" : undefined}
+            title={homepageMusic.awaitingInteraction ? "Sound enabled; interact with the page to play music" : !homepageMusic.muted ? "Mute background music" : "Enable background music"}
             className="fixed bottom-6 right-20 z-50 inline-flex h-11 w-11 items-center justify-center rounded-full border border-primary/60 bg-background/95 text-primary shadow-[0_0_15px_hsla(262,83%,58%,0.25)] backdrop-blur-sm cursor-pointer transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-reduce:transition-none"
           >
-            {homepageMusic.playing ? <Volume2 className="h-5 w-5" aria-hidden="true" /> : <VolumeX className="h-5 w-5" aria-hidden="true" />}
+            {!homepageMusic.muted ? <Volume2 className="h-5 w-5" aria-hidden="true" /> : <VolumeX className="h-5 w-5" aria-hidden="true" />}
           </button>
+        )}
+
+        {homepageMusic.active && homepageMusic.awaitingInteraction && (
+          <span id="home-music-status" role="status" className="pointer-events-none fixed bottom-[4.5rem] right-20 z-50 rounded-md border border-primary/40 bg-background/95 px-2 py-1 text-xs text-foreground shadow-sm">
+            Interact to play music
+          </span>
         )}
 
         {/* Theme toggle */}
