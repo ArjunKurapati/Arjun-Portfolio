@@ -1,4 +1,6 @@
 import { useState, useLayoutEffect } from "react";
+import { Volume2, VolumeX } from "lucide-react";
+import { useHomepageMusic } from "@/hooks/useProjectMusic";
 import Navigation from "@/components/Navigation";
 import HeroSection from "@/components/HeroSection";
 import HomeSkillsSection from "@/components/HomeSkillsSection";
@@ -49,6 +51,7 @@ const Index = () => {
   
   // Handle browser back button
   useBackButtonHandler();
+  const homepageMusic = useHomepageMusic(isLoading);
   
   return (
     <>
@@ -105,6 +108,21 @@ const Index = () => {
         <EasterEgg />
         
         
+        {/* Homepage sound control uses the same global soundtrack mute state. */}
+        {homepageMusic.active && (
+          <button
+            type="button"
+            data-home-music-toggle
+            onClick={homepageMusic.toggle}
+            aria-label={!homepageMusic.muted ? "Mute background music" : "Enable background music"}
+            aria-pressed={!homepageMusic.muted}
+            title={!homepageMusic.muted ? "Mute background music" : "Enable background music"}
+            className="fixed bottom-6 right-20 z-50 inline-flex h-11 w-11 items-center justify-center rounded-full border border-primary/60 bg-background/95 text-primary shadow-[0_0_15px_hsla(262,83%,58%,0.25)] backdrop-blur-sm cursor-pointer transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-reduce:transition-none"
+          >
+            {!homepageMusic.muted ? <Volume2 className="h-5 w-5" aria-hidden="true" /> : <VolumeX className="h-5 w-5" aria-hidden="true" />}
+          </button>
+        )}
+
         {/* Theme toggle */}
         <ThemeToggle />
       </motion.div>

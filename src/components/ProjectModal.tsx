@@ -19,7 +19,7 @@ const ProjectModal = ({ project, onClose }: ProjectModalProps) => {
   const musicScope = useRef<HTMLDivElement>(null);
   const music = useProjectMusic(project?.id, musicScope);
   const hasMusic = music.active;
-  const musicEnabled = music.playing || music.suspended;
+  const musicEnabled = !music.muted;
   const closeWithFade = music.closeWithFade;
   const handleClose = useCallback(() => {
     if (hasMusic) return closeWithFade(onClose);

@@ -1,281 +1,467 @@
-import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useSyncExternalStore } from "react";
 import type { RefObject } from "react";
 
+const HOME = "homepage";
 const MUSIC_URLS: Record<string, string> = {
+  [HOME]: "/music/homepage-background-music.mp3",
   "metro-descent": "/music/echos-stella-gameplay.mp3",
   "yokai-tales-fox": "/music/Yokai%20Tales%20Fox%20mp3.mp3",
   "just-my-duck": "/music/just%20My%20Duck.mp3",
 };
-const VOLUME = 0.25;
-const FADE_IN = 450;
-const FADE_OUT = 180;
+const CROSSFADE_MS = 2000;
+const MUTE_KEY = "portfolio-soundtrack-muted";
+const readMute = () => {
+  try {
+    const saved = localStorage.getItem(MUTE_KEY);
+    if (saved !== null) return saved === "true";
+  } catch { /* storage may be restricted */ }
+  try { return sessionStorage.getItem(MUTE_KEY) === "true"; } catch { return false; }
+};
+const saveMute = (value: boolean) => {
+  try { localStorage.setItem(MUTE_KEY, String(value)); } catch { /* storage may be restricted */ }
+  try { sessionStorage.setItem(MUTE_KEY, String(value)); } catch { /* storage may be restricted */ }
+};
+const VIDEO_EVENTS = ["play", "playing", "pause", "ended", "volumechange", "emptied", "loadedmetadata"];
+const targetVolume = (id: string) => id === HOME ? 0.01265 : 0.25;
 
-interface MusicController {
-  toggle: () => void;
-  close: (onClose: () => void) => void | Promise<void>;
+interface Track {
+  id: string;
+  audio: HTMLAudioElement;
+  gain: GainNode | null;
+  level: number;
+  ready: boolean;
+  pending: boolean;
+  failed: boolean;
+  autoplayBlocked: boolean;
+  generation: number;
 }
 
-// One controller per active musical project, independent of level selection.
-export const useProjectMusic = (projectId: string | undefined, scopeRef: RefObject<HTMLDivElement>) => {
-  const url = projectId ? MUSIC_URLS[projectId] : undefined;
-  const active = Boolean(url);
-  const controller = useRef<MusicController | null>(null);
-  const [playing, setPlaying] = useState(false);
-  const [suspended, setSuspended] = useState(false);
+interface MusicSnapshot {
+  route: string | null;
+  playing: boolean;
+  suspended: boolean;
+  muted: boolean;
+  awaitingInteraction: boolean;
+}
 
-  useLayoutEffect(() => {
-    setPlaying(false);
-    setSuspended(false);
-    if (!url) return;
-    const scope = scopeRef.current;
-    const coordinateVideo = projectId === "yokai-tales-fox" || projectId === "just-my-duck";
+const routeFromLocation = () => {
+  const path = window.location.pathname.replace(/\/$/, "");
+  return path === "" ? HOME : path.startsWith("/projects/") ? path.slice("/projects/".length) : null;
+};
 
-    const audio = new Audio();
-    audio.preload = "none";
-    audio.loop = true;
-    audio.volume = 0;
-    audio.src = url;
+// A single mixer survives project modal changes. Each soundtrack is created only
+// once; the homepage element is paused (never reset) when it is not audible.
+const tracks = new Map<string, Track>();
+const subscribers = new Set<() => void>();
+const projectScopes = new Map<string, HTMLElement>();
+// Restore the explicit preference before creating any audio or UI snapshot.
+let muted = readMute();
+let snapshot: MusicSnapshot = { route: null, playing: false, suspended: false, muted, awaitingInteraction: false };
+let route: string | null = null;
+let loading = true;
+let mounted = false;
+let blurred = false;
+let externalStopped = false;
+let frame = 0;
+let fadeGeneration = 0;
+let fadeTarget: string | null | undefined;
+let context: AudioContext | null | undefined;
 
-    let disposed = false;
-    let muted = false;
-    let externalStopped = false;
-    let closing = false;
-    let blurred = false;
-    let failed = false;
-    let pending = false;
-    let videoBlocked = false;
-    let generation = 0;
-    let frame = 0;
-    let closeTimer: number | undefined;
-    let closePromise: Promise<void> | undefined;
-    let resolveClose: (() => void) | undefined;
+const hasAudibleVideo = (scope: HTMLElement) => Array.from(scope.querySelectorAll("video")).some(video =>
+  !video.paused && !video.ended && !video.muted && video.volume > 0
+);
 
-    const canPlay = () =>
-      !disposed && !muted && !externalStopped && !closing && !blurred &&
-      !document.hidden && !failed && !videoBlocked;
+const videoBlocked = () => {
+  // Keep the previous audible-gameplay priority for these two projects.
+  if (route !== "yokai-tales-fox" && route !== "just-my-duck") return false;
+  const scope = projectScopes.get(route);
+  return !!scope && hasAudibleVideo(scope);
+};
 
-    const cancelFade = () => {
-      if (frame) cancelAnimationFrame(frame);
+const publish = () => {
+  const track = route ? tracks.get(route) : undefined;
+  const next: MusicSnapshot = {
+    route,
+    playing: !!track && audible(track) && track.audio.volume > 0 &&
+      (track.gain ? track.gain.gain.value > 0 : track.level > 0),
+    suspended: videoBlocked() && !muted && !externalStopped,
+    muted,
+    // Browser permission is transient; never write it to the user's preference.
+    awaitingInteraction: !!track && desired() === track.id &&
+      (track.autoplayBlocked || (!!track.gain && context?.state === "suspended")),
+  };
+  if (next.route === snapshot.route && next.playing === snapshot.playing &&
+      next.suspended === snapshot.suspended && next.muted === snapshot.muted &&
+      next.awaitingInteraction === snapshot.awaitingInteraction) return;
+  snapshot = next;
+  subscribers.forEach(listener => listener());
+};
+const subscribe = (listener: () => void) => {
+  subscribers.add(listener);
+  return () => { subscribers.delete(listener); };
+};
+const getSnapshot = () => snapshot;
+const useMusicSnapshot = () => useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+
+// Playback intent is distinct from the audible target: an unlocked homepage
+// track may remain running silently during the intro, then fade in without
+// making a second (potentially blocked) play() request.
+const intended = () => mounted && !muted && !blurred && !document.hidden &&
+  !externalStopped && !videoBlocked() && route && MUSIC_URLS[route] ? route : null;
+const desired = () => route === HOME && loading ? null : intended();
+
+const audible = (track: Track) => track.ready && !track.audio.paused &&
+  !track.audio.muted && (!track.gain || context?.state === "running");
+
+const setLevel = (track: Track, level: number) => {
+  track.level = Math.max(0, Math.min(targetVolume(track.id), level));
+  if (track.gain) track.gain.gain.value = track.level;
+  else track.audio.volume = track.level;
+};
+
+const pauseTrack = (track: Track, reset = false) => {
+  track.generation++;
+  track.pending = false;
+  track.ready = false;
+  setLevel(track, 0);
+  track.audio.pause();
+  if (reset && track.id !== HOME) {
+    try { track.audio.currentTime = 0; } catch { /* metadata not available */ }
+  }
+};
+
+const cancelFade = () => {
+  fadeGeneration++;
+  fadeTarget = undefined;
+  if (frame) cancelAnimationFrame(frame);
+  frame = 0;
+};
+
+const silence = () => {
+  cancelFade();
+  tracks.forEach(track => pauseTrack(track, track.id !== route));
+  publish();
+};
+
+// All gains use the same linear progress value, so changing direction rapidly
+// never produces two tracks at their maximum gains. Interrupted ramps begin
+// at their current gain, not at an assumed full or zero volume.
+const fadeTo = (incoming: string | null) => {
+  if (frame && fadeTarget === incoming) return;
+  cancelFade();
+  fadeTarget = incoming;
+  const generation = fadeGeneration;
+  const from = new Map(Array.from(tracks.values(), track => [track, track.level]));
+  const to = (track: Track) => track.id === incoming && track.ready ? targetVolume(track.id) : 0;
+  const finish = () => {
+    tracks.forEach(track => {
+      if (track.id !== intended()) pauseTrack(track, track.id !== route);
+    });
+    publish();
+  };
+  if (Array.from(from).every(([track, level]) => level === to(track))) {
+    finish();
+    return;
+  }
+  const start = performance.now();
+  const step = (now: number) => {
+    if (generation !== fadeGeneration || !mounted) return;
+    const t = Math.min(1, (now - start) / CROSSFADE_MS);
+    from.forEach((level, track) => setLevel(track, level + (to(track) - level) * t));
+    publish();
+    if (t < 1) frame = requestAnimationFrame(step);
+    else {
       frame = 0;
-    };
-
-    const fade = (to: number, duration: number) => {
-      cancelFade();
-      const from = audio.volume;
-      const start = performance.now();
-      const step = (now: number) => {
-        if (disposed) return;
-        const t = Math.min(1, (now - start) / duration);
-        audio.volume = Math.max(0, Math.min(VOLUME, from + (to - from) * t));
-        frame = t < 1 ? requestAnimationFrame(step) : 0;
-      };
-      frame = requestAnimationFrame(step);
-    };
-
-    const stop = (reset = false) => {
-      generation++;
-      pending = false;
-      cancelFade();
-      audio.pause();
-      audio.volume = 0;
-      if (reset) {
-        try { audio.currentTime = 0; } catch { /* metadata may not be loaded */ }
-      }
-      if (!disposed) setPlaying(false);
-    };
-
-    const start = () => {
-      if (!canPlay() || pending || !audio.paused) return;
-      const request = ++generation;
-      pending = true;
-      audio.volume = 0;
-      // Call play synchronously so browser gesture-based permissions are preserved.
-      audio.play().then(() => {
-        if (disposed || request !== generation) return;
-        pending = false;
-        if (!canPlay()) { stop(); return; }
-        setPlaying(true);
-        fade(VOLUME, FADE_IN);
-      }).catch(() => {
-        if (disposed || request !== generation) return;
-        pending = false;
-        setPlaying(false);
-        // Autoplay rejection is expected; the next genuine interaction can retry.
-      });
-    };
-
-    // Muted gameplay previews never interrupt the soundtrack. Audible (or
-    // potentially audible) playing videos take priority, including volume changes.
-    const syncVideoPlayback = () => {
-      if (!coordinateVideo || !scope || disposed) return;
-      const blocked = Array.from(scope.querySelectorAll("video")).some((video) =>
-        !video.paused && !video.ended && !video.muted && video.volume > 0
-      );
-      if (blocked === videoBlocked) return;
-      videoBlocked = blocked;
-      if (blocked) {
-        stop();
-        setSuspended(!muted && !externalStopped && !closing);
-      } else {
-        setSuspended(false);
-        start();
-      }
-    };
-    const videoEvents = ["play", "playing", "pause", "ended", "volumechange", "emptied", "loadedmetadata"];
-    const observer = coordinateVideo && scope ? new MutationObserver(syncVideoPlayback) : null;
-    if (coordinateVideo && scope) {
-      videoEvents.forEach((name) => scope.addEventListener(name, syncVideoPlayback, true));
-      observer?.observe(scope, { childList: true, subtree: true });
-      syncVideoPlayback();
+      finish();
     }
+  };
+  frame = requestAnimationFrame(step);
+};
 
-    const handlePause = () => {
-      if (!disposed && audio.paused) setPlaying(false);
-    };
-    const handleError = () => {
-      failed = true;
-      stop();
-    };
+const getTrack = (id: string): Track => {
+  const existing = tracks.get(id);
+  if (existing) return existing;
+  const audio = new Audio();
+  audio.preload = "metadata";
+  audio.loop = true;
+  audio.volume = 0;
+  audio.muted = false;
+  audio.src = MUSIC_URLS[id];
+  let gain: GainNode | null = null;
+  // Web Audio gain supports smooth fades on mobile browsers that restrict
+  // HTMLMediaElement.volume. Native volume remains the fallback.
+  try {
+    if (context === undefined) {
+      context = typeof AudioContext === "undefined" ? null : new AudioContext();
+      context?.addEventListener("statechange", () => {
+        if (!mounted) return;
+        if (context?.state === "running") reconcile();
+        else publish();
+      });
+    }
+    if (context) {
+      const node = context.createGain();
+      node.gain.value = 0;
+      const source = context.createMediaElementSource(audio);
+      source.connect(node);
+      node.connect(context.destination);
+      gain = node;
+      audio.volume = 1;
+    }
+  } catch { /* use native element volume if Web Audio is unavailable */ }
 
-    const handleVisibility = () => {
-      if (document.hidden) stop();
-      else if (!blurred) start();
-    };
-    const handleBlur = () => {
-      blurred = true;
-      stop();
-    };
-    const handleFocus = () => {
-      blurred = false;
-      start();
-    };
-    const handlePageHide = () => stop();
-    const handlePageShow = () => {
-      blurred = false;
-      start();
-    };
-    const handlePopState = () => {
-      if (window.location.pathname.replace(/\/$/, "") !== `/projects/${projectId}`) {
-        closing = true;
-        stop(true);
-        setSuspended(false);
+  const track: Track = { id, audio, gain, level: 0, ready: false, pending: false, failed: false, autoplayBlocked: false, generation: 0 };
+  tracks.set(id, track);
+  audio.addEventListener("error", () => {
+    track.failed = true;
+    pauseTrack(track);
+    if (mounted) reconcile();
+  });
+  audio.addEventListener("pause", () => {
+    // A pause event from an earlier route may arrive after a new play request.
+    if (audio.paused && !track.pending) {
+      track.ready = false;
+      publish();
+    }
+  });
+  audio.addEventListener("playing", publish);
+  audio.addEventListener("volumechange", publish);
+  return track;
+};
+
+const resumeContext = () => {
+  if (!context || context.state === "running" || context.state === "closed") return;
+  // Call from the same visitor gesture as media.play(); blocked promises are
+  // harmless and another trusted gesture can retry.
+  const current = context;
+  void current.resume().then(() => {
+    if (mounted && context === current) reconcile();
+  }).catch(() => {});
+};
+
+const startTrack = (track: Track, trustedRetry = false) => {
+  if (track.failed || (track.pending && !trustedRetry) || (track.ready && !track.audio.paused)) return;
+  const generation = ++track.generation;
+  track.pending = true;
+  track.audio.muted = false;
+  setLevel(track, 0);
+  void track.audio.play().then(() => {
+    if (generation !== track.generation) return;
+    track.pending = false;
+    if (intended() !== track.id) {
+      pauseTrack(track, track.id !== route);
+      return;
+    }
+    track.ready = true;
+    track.autoplayBlocked = false;
+    // A suspended context is not a failed media request. Keep the element
+    // alive at zero gain until a permitted gesture resumes the context.
+    reconcile();
+  }).catch((error: unknown) => {
+    if (generation !== track.generation) return;
+    track.pending = false;
+    track.ready = false;
+    track.autoplayBlocked = error instanceof DOMException && error.name === "NotAllowedError";
+    publish();
+  });
+};
+
+const reconcile = (trustedRetry = false) => {
+  if (!mounted) return;
+  // Visibility, explicit mute, and audible gameplay take priority immediately.
+  if (muted || blurred || document.hidden || externalStopped || videoBlocked()) {
+    silence();
+    return;
+  }
+  const next = desired();
+  tracks.forEach(track => {
+    if (track.id !== intended() && track.pending && track.level === 0) {
+      pauseTrack(track, track.id !== route);
+    }
+  });
+  const track = next ? getTrack(next) : null;
+  if (track) {
+    resumeContext();
+    if (trustedRetry && track.failed) {
+      track.failed = false;
+      track.audio.load();
+    }
+    startTrack(track, trustedRetry);
+  }
+  // Fade out even if the new track has not buffered or autoplay is blocked.
+  // Its play promise will retarget the same mixer once playback is ready.
+  fadeTo(track && audible(track) ? track.id : null);
+  publish();
+};
+
+const selectRoute = (next: string | null) => {
+  if (route === next) return;
+  route = next;
+  externalStopped = false;
+  reconcile();
+};
+
+const toggleMusic = () => {
+  // Toggle the stored preference, not whether the browser currently plays.
+  muted = !muted;
+  if (!muted) {
+    externalStopped = false;
+    const track = route ? tracks.get(route) : undefined;
+    if (track?.failed) {
+      track.failed = false;
+      track.audio.load();
+    }
+  }
+  saveMute(muted);
+  reconcile(true);
+};
+
+const mountMixer = (isLoading: boolean) => {
+  mounted = true;
+  loading = isLoading;
+  route = routeFromLocation();
+  blurred = false;
+  externalStopped = false;
+
+  const open = (event: Event) => selectRoute((event as CustomEvent<{ projectId: string }>).detail.projectId);
+  const close = () => selectRoute(HOME);
+  const pop = () => selectRoute(routeFromLocation());
+  const visibility = () => {
+    if (!document.hidden && document.hasFocus()) blurred = false;
+    reconcile();
+  };
+  const blur = () => { blurred = true; silence(); };
+  const focus = () => { blurred = false; reconcile(); };
+  const hide = () => { blurred = true; silence(); };
+  const show = () => { blurred = false; reconcile(); };
+  let lastGesture = -Infinity;
+  const unlock = (event: Event) => {
+    if (!event.isTrusted || muted || document.hidden) return;
+    if (event.target instanceof Element &&
+        event.target.closest("[data-project-music-toggle], [data-home-music-toggle]")) return;
+    if (event instanceof KeyboardEvent && (event.repeat || event.key === "Escape")) return;
+    if (event instanceof MouseEvent && event.button !== 0) return;
+    // Pointer-up/touch-end and their following click can represent one gesture.
+    const now = performance.now();
+    if (now - lastGesture < 80) return;
+    lastGesture = now;
+    blurred = false;
+    if (route === HOME && loading) {
+      // Unlock both Web Audio and the reusable media element in the original
+      // trusted gesture, even if the intro has not completed yet.
+      const track = getTrack(HOME);
+      resumeContext();
+      if (track.failed) {
+        track.failed = false;
+        track.audio.load();
       }
-    };
-
-    const handleClick = (event: MouseEvent) => {
-      if (!(event.target instanceof Element)) return;
-      const anchor = event.target.closest("a[href]");
-      if (anchor instanceof HTMLAnchorElement) {
-        const destination = new URL(anchor.href, window.location.href);
-        if (anchor.target.toLowerCase() === "_blank" ||
-            anchor.hasAttribute("download") ||
-            destination.origin !== window.location.origin) {
-          // External links must stop immediately, even before the new tab opens.
-          externalStopped = true;
-          stop(true);
-          setSuspended(false);
-          return;
-        }
+      startTrack(track, true);
+      return;
+    }
+    const track = route ? tracks.get(route) : undefined;
+    if (!track || !audible(track) || track.level === 0) reconcile(true);
+  };
+  const click = (event: MouseEvent) => {
+    if (!(event.target instanceof Element)) return;
+    if (event.target.closest("[data-project-music-toggle], [data-home-music-toggle]")) return;
+    const anchor = event.target.closest("a[href]");
+    if (route !== HOME && route && anchor instanceof HTMLAnchorElement) {
+      const destination = new URL(anchor.href, window.location.href);
+      if (anchor.target.toLowerCase() === "_blank" || anchor.hasAttribute("download") ||
+          destination.origin !== window.location.origin) {
+        externalStopped = true;
+        silence();
+        return;
       }
-      if (event.target.closest("[data-project-music-toggle]")) return;
-      if (event.isTrusted && event.type === "click" && event.button === 0) start();
-    };
+    }
+    if (event.type === "click") unlock(event);
+  };
 
-    const handleKey = (event: KeyboardEvent) => {
-      if (!event.isTrusted || event.repeat || event.key === "Escape" || event.key === "Tab") return;
-      // Enter/Space on links and buttons are handled by their click events.
-      if (event.target instanceof Element &&
-          event.target.closest("a, button, input, textarea, select, [contenteditable], [role=button]")) return;
-      start();
-    };
+  window.addEventListener("openProject", open);
+  window.addEventListener("closeProject", close);
+  window.addEventListener("popstate", pop);
+  window.addEventListener("blur", blur);
+  window.addEventListener("focus", focus);
+  window.addEventListener("pagehide", hide);
+  window.addEventListener("pageshow", show);
+  document.addEventListener("visibilitychange", visibility);
+  document.addEventListener("click", click, true);
+  document.addEventListener("auxclick", click, true);
+  document.addEventListener("pointerup", unlock, true);
+  document.addEventListener("touchend", unlock, true);
+  document.addEventListener("keydown", unlock, true);
+  reconcile();
+  return () => {
+    mounted = false;
+    silence();
+    window.removeEventListener("openProject", open);
+    window.removeEventListener("closeProject", close);
+    window.removeEventListener("popstate", pop);
+    window.removeEventListener("blur", blur);
+    window.removeEventListener("focus", focus);
+    window.removeEventListener("pagehide", hide);
+    window.removeEventListener("pageshow", show);
+    document.removeEventListener("visibilitychange", visibility);
+    document.removeEventListener("click", click, true);
+    document.removeEventListener("auxclick", click, true);
+    document.removeEventListener("pointerup", unlock, true);
+    document.removeEventListener("touchend", unlock, true);
+    document.removeEventListener("keydown", unlock, true);
+  };
+};
 
-    controller.current = {
-      toggle: () => {
-        if (closing) return;
-        if (!audio.paused || pending || (videoBlocked && !muted && !externalStopped)) {
-          muted = true;
-          stop();
-          setSuspended(false);
-        } else {
-          muted = false;
-          externalStopped = false;
-          setSuspended(videoBlocked);
-          if (failed) {
-            failed = false;
-            audio.load();
-          }
-          start();
-        }
-      },
-      close: (onClose) => {
-        if (closing) return closePromise;
-        closing = true;
-        if (audio.paused || document.hidden || blurred) {
-          stop(true);
-          onClose();
-          return;
-        }
-        // Fade while still on the project; stop before changing the page.
-        generation++;
-        pending = false;
-        fade(0, FADE_OUT);
-        closePromise = new Promise<void>((resolve) => {
-          resolveClose = resolve;
-          closeTimer = window.setTimeout(() => {
-            closeTimer = undefined;
-            stop(true);
-            resolveClose = undefined;
-            onClose();
-            resolve();
-          }, FADE_OUT);
-        });
-        return closePromise;
-      },
-    };
+const registerScope = (id: string, scope: HTMLElement) => {
+  if (id !== "yokai-tales-fox" && id !== "just-my-duck") return () => {};
+  projectScopes.set(id, scope);
+  let blocked = hasAudibleVideo(scope);
+  const sync = () => {
+    const next = hasAudibleVideo(scope);
+    if (next !== blocked) {
+      blocked = next;
+      if (route === id) reconcile();
+    }
+  };
+  VIDEO_EVENTS.forEach(name => scope.addEventListener(name, sync, true));
+  const observer = new MutationObserver(sync);
+  observer.observe(scope, { childList: true, subtree: true });
+  if (route === id && blocked) reconcile();
+  return () => {
+    observer.disconnect();
+    VIDEO_EVENTS.forEach(name => scope.removeEventListener(name, sync, true));
+    if (projectScopes.get(id) === scope) projectScopes.delete(id);
+  };
+};
 
-    audio.addEventListener("pause", handlePause);
-    audio.addEventListener("error", handleError);
-    document.addEventListener("visibilitychange", handleVisibility);
-    document.addEventListener("click", handleClick, true);
-    document.addEventListener("auxclick", handleClick, true);
-    document.addEventListener("keydown", handleKey, true);
-    window.addEventListener("blur", handleBlur);
-    window.addEventListener("focus", handleFocus);
-    window.addEventListener("pagehide", handlePageHide);
-    window.addEventListener("pageshow", handlePageShow);
-    window.addEventListener("popstate", handlePopState);
-    start();
+export const useHomepageMusic = (isLoading: boolean) => {
+  const state = useMusicSnapshot();
+  // Mount once, and separately react to the existing intro completion.
+  useLayoutEffect(() => mountMixer(true), []);
+  useLayoutEffect(() => {
+    if (loading !== isLoading) {
+      loading = isLoading;
+      reconcile();
+    }
+  }, [isLoading]);
+  return { ...state, active: state.route === HOME && !isLoading, toggle: toggleMusic };
+};
 
-    return () => {
-      disposed = true;
-      controller.current = null;
-      if (closeTimer !== undefined) window.clearTimeout(closeTimer);
-      resolveClose?.();
-      stop(true);
-      observer?.disconnect();
-      if (coordinateVideo && scope) videoEvents.forEach((name) => scope.removeEventListener(name, syncVideoPlayback, true));
-      audio.removeEventListener("pause", handlePause);
-      audio.removeEventListener("error", handleError);
-      document.removeEventListener("visibilitychange", handleVisibility);
-      document.removeEventListener("click", handleClick, true);
-      document.removeEventListener("auxclick", handleClick, true);
-      document.removeEventListener("keydown", handleKey, true);
-      window.removeEventListener("blur", handleBlur);
-      window.removeEventListener("focus", handleFocus);
-      window.removeEventListener("pagehide", handlePageHide);
-      window.removeEventListener("pageshow", handlePageShow);
-      window.removeEventListener("popstate", handlePopState);
-      audio.removeAttribute("src");
-      audio.load();
-    };
-  }, [url, projectId, scopeRef]);
+export const useProjectMusic = (projectId: string | undefined, scopeRef: RefObject<HTMLDivElement>) => {
+  const state = useMusicSnapshot();
+  useLayoutEffect(() => {
+    if (!projectId || !scopeRef.current) return;
+    return registerScope(projectId, scopeRef.current);
+  }, [projectId, scopeRef]);
 
-  const toggle = useCallback(() => controller.current?.toggle(), []);
-  const closeWithFade = useCallback((onClose: () => void) => {
-    const current = controller.current;
-    if (current) return current.close(onClose);
-    onClose();
-  }, []);
-
-  return { active, playing, suspended, toggle, closeWithFade };
+  // Close immediately so the homepage becomes the incoming track while the
+  // project track is still fading. Modal animation and URL logic stay intact.
+  const closeWithFade = useCallback((onClose: () => void) => onClose(), []);
+  return {
+    active: Boolean(projectId && MUSIC_URLS[projectId]),
+    playing: state.route === projectId && state.playing,
+    suspended: state.route === projectId && state.suspended,
+    muted: state.muted,
+    awaitingInteraction: state.route === projectId && state.awaitingInteraction,
+    toggle: toggleMusic,
+    closeWithFade,
+  };
 };
