@@ -1,6 +1,6 @@
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 const linkedInHighlight = { name: "LinkedIn", image: "https://upload.wikimedia.org/wikipedia/commons/8/81/LinkedIn_icon.svg", title: "7,000+ LinkedIn Followers", subtitle: "Growing Professional Network", website: "https://www.linkedin.com/in/arjun-kurapati-469711277", logoStyle: "brand" };
 
@@ -19,6 +19,41 @@ const slides = [
 
 const controlClass = "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white/75 transition-colors hover:bg-violet-400/15 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300 motion-reduce:transition-none";
 
+// Original, soft four-note achievement chime; no external audio assets.
+const playAchievementChime = (context: AudioContext) => {
+  const start = context.currentTime + 0.015;
+  const master = context.createGain();
+  master.gain.value = 0.18;
+  master.connect(context.destination);
+
+  const notes = [
+    { frequency: 523.25, offset: 0, duration: 0.24 },
+    { frequency: 659.25, offset: 0.095, duration: 0.26 },
+    { frequency: 783.99, offset: 0.19, duration: 0.30 },
+    { frequency: 1046.50, offset: 0.31, duration: 0.48 },
+  ];
+
+  notes.forEach(({ frequency, offset, duration }, index) => {
+    const oscillator = context.createOscillator();
+    const envelope = context.createGain();
+    const time = start + offset;
+    oscillator.type = "sine";
+    oscillator.frequency.value = frequency;
+    envelope.gain.setValueAtTime(0.001, time);
+    envelope.gain.exponentialRampToValueAtTime(0.5, time + 0.015);
+    envelope.gain.exponentialRampToValueAtTime(0.001, time + duration);
+    oscillator.connect(envelope);
+    envelope.connect(master);
+    oscillator.onended = () => {
+      oscillator.disconnect();
+      envelope.disconnect();
+      if (index === notes.length - 1) master.disconnect();
+    };
+    oscillator.start(time);
+    oscillator.stop(time + duration + 0.01);
+  });
+};
+
 const CareerHighlights = ({ isLoading }: { isLoading: boolean }) => {
   const [active, setActive] = useState(0);
   const [direction, setDirection] = useState(1);
@@ -30,6 +65,64 @@ const CareerHighlights = ({ isLoading }: { isLoading: boolean }) => {
   const reduceMotion = useReducedMotion();
   const [showMilestone, setShowMilestone] = useState(false);
   const milestoneShown = useRef(false);
+  const milestoneAudio = useRef<AudioContext | null>(null);
+  const milestoneVisible = useRef(false);
+  const milestoneSoundPlayed = useRef(false);
+
+  const tryMilestoneSound = useCallback(() => {
+    if (milestoneSoundPlayed.current || (milestoneShown.current && !milestoneVisible.current) ||
+        document.hidden || window.location.pathname !== "/") return;
+
+    try {
+      if (!milestoneAudio.current) {
+        if (typeof AudioContext === "undefined") return;
+        milestoneAudio.current = new AudioContext();
+      }
+      const context = milestoneAudio.current;
+      const playIfVisible = () => {
+        if (context.state !== "running" || !milestoneVisible.current || milestoneSoundPlayed.current ||
+            document.hidden || window.location.pathname !== "/") return;
+        milestoneSoundPlayed.current = true;
+        playAchievementChime(context);
+      };
+
+      if (context.state === "running") playIfVisible();
+      else void context.resume().then(playIfVisible).catch(() => {});
+    } catch {
+      // A blocked or unavailable audio device must not interrupt the site.
+    }
+  }, []);
+
+  const closeMilestoneAudio = useCallback(() => {
+    const context = milestoneAudio.current;
+    milestoneAudio.current = null;
+    if (context && context.state !== "closed") void context.close().catch(() => {});
+  }, []);
+
+  // A trusted user gesture can unlock browser audio before the toast appears.
+  useEffect(() => {
+    const unlock = (event: Event) => {
+      if (event.isTrusted) tryMilestoneSound();
+    };
+    window.addEventListener("pointerup", unlock);
+    window.addEventListener("keydown", unlock);
+    return () => {
+      window.removeEventListener("pointerup", unlock);
+      window.removeEventListener("keydown", unlock);
+      closeMilestoneAudio();
+    };
+  }, [tryMilestoneSound, closeMilestoneAudio]);
+
+  // Play only while the achievement is visible; never replay a blocked sound later.
+  useEffect(() => {
+    milestoneVisible.current = showMilestone;
+    if (showMilestone) tryMilestoneSound();
+    return () => {
+      milestoneVisible.current = false;
+      if (showMilestone) closeMilestoneAudio();
+    };
+  }, [showMilestone, tryMilestoneSound, closeMilestoneAudio]);
+
 
   useEffect(() => {
     const visibility = () => setHidden(document.hidden);
