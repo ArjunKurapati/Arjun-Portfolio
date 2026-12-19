@@ -1,6 +1,8 @@
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+
+const linkedInHighlight = { name: "LinkedIn", image: "https://upload.wikimedia.org/wikipedia/commons/8/81/LinkedIn_icon.svg", title: "7,000+ LinkedIn Followers", subtitle: "Growing Professional Network", website: "https://www.linkedin.com/in/arjun-kurapati-469711277", logoStyle: "brand" };
 
 const slides = [
   { name: "Steam", image: "/images/career-steam.svg", title: "2 Games on Steam", subtitle: "Professional & Team Projects", website: "https://store.steampowered.com/", logoStyle: "brand" },
@@ -11,7 +13,7 @@ const slides = [
   { name: "Futuregames", image: "/images/futruegames%20timeline%20logo.jpg", title: "Game Design (2024–2026)", subtitle: "Futuregames, Warsaw, Poland", website: "https://futuregames.se/pl/", logoStyle: "timeline" },
   { name: "Polycrab", image: "/images/polycrab%20timeline%20logo.jpg", title: "6 Months of 3D Art Experience", subtitle: "Polycrab", website: "https://www.polycrab.com/", logoStyle: "timeline" },
   { name: "JNAFAU", image: "/images/jawaharlal%20nehru%20architecture%20finearts%20timeline%20logo.png", title: "Bachelor's Degree (2020–2023)", subtitle: "3D Art, Animation & VFX at JNAFAU", website: "https://jnafau.ac.in/", logoStyle: "timeline" },
-  { name: "LinkedIn", image: "https://upload.wikimedia.org/wikipedia/commons/8/81/LinkedIn_icon.svg", title: "7,000+ LinkedIn Followers", subtitle: "Growing Professional Network", website: "https://www.linkedin.com/in/arjun-kurapati-469711277", logoStyle: "brand" },
+  linkedInHighlight,
   { name: "Unreal Engine", image: "/images/career-unreal.svg", title: "Unreal Engine 5", subtitle: "Level Design & Technical Implementation", website: "https://www.unrealengine.com/", logoStyle: "brand" },
 ];
 
@@ -26,6 +28,8 @@ const CareerHighlights = ({ isLoading }: { isLoading: boolean }) => {
   const [hidden, setHidden] = useState(() => document.hidden);
   const [projectOpen, setProjectOpen] = useState(() => window.location.pathname.startsWith("/projects/"));
   const reduceMotion = useReducedMotion();
+  const [showMilestone, setShowMilestone] = useState(false);
+  const milestoneShown = useRef(false);
 
   useEffect(() => {
     const visibility = () => setHidden(document.hidden);
@@ -43,6 +47,27 @@ const CareerHighlights = ({ isLoading }: { isLoading: boolean }) => {
       window.removeEventListener("popstate", sync);
     };
   }, []);
+
+  // Reveal the milestone once per homepage visit, after the intro has finished.
+  useEffect(() => {
+    if (isLoading || hidden || projectOpen) {
+      setShowMilestone(false);
+      return;
+    }
+    if (milestoneShown.current) return;
+
+    let hideTimer: number | undefined;
+    const showTimer = window.setTimeout(() => {
+      milestoneShown.current = true;
+      setShowMilestone(true);
+      hideTimer = window.setTimeout(() => setShowMilestone(false), 5000);
+    }, 2000);
+
+    return () => {
+      window.clearTimeout(showTimer);
+      if (hideTimer !== undefined) window.clearTimeout(hideTimer);
+    };
+  }, [isLoading, hidden, projectOpen]);
 
   const autoplay = !reduceMotion && !paused && !hovered && !focused && !hidden && !projectOpen && !isLoading;
 
@@ -64,87 +89,114 @@ const CareerHighlights = ({ isLoading }: { isLoading: boolean }) => {
   const slide = slides[active];
 
   return (
-    <section
-      aria-label="Career Highlights"
-      aria-roledescription="carousel"
-      className="relative mx-auto mt-5 mb-1 w-[calc(100%-2rem)] max-w-[280px] rounded-xl border border-violet-400/35 bg-[#100d1b]/80 px-3 pt-3 pb-2.5 text-center text-white shadow-[0_0_16px_rgba(139,92,246,0.13)] backdrop-blur-md xl:absolute xl:left-[3%] xl:top-1/2 xl:z-20 xl:m-0 xl:w-[18%] xl:max-w-[248px] xl:-translate-y-1/2"
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      onFocusCapture={() => setFocused(true)}
-      onBlurCapture={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false);
-      }}
-    >
-      <h2 className="font-heading text-[11px] font-medium uppercase tracking-[0.16em] text-violet-200">Career Highlights</h2>
-      <div className="relative mt-2 h-[130px] overflow-hidden" aria-live={autoplay ? "off" : "polite"} aria-atomic="true">
-        <AnimatePresence initial={false} mode="wait" custom={direction}>
-          <motion.div
-            key={slide.name}
-            role="group"
-            aria-roledescription="slide"
-            aria-label={`${active + 1} of ${slides.length}: ${slide.name}`}
-            className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 px-1"
-            custom={direction}
-            variants={{
-              enter: (dir: number) => ({ opacity: 0, x: reduceMotion ? 0 : dir * 16 }),
-              center: { opacity: 1, x: 0 },
-              exit: (dir: number) => ({ opacity: 0, x: reduceMotion ? 0 : -dir * 16 }),
-            }}
-            initial="enter"
-            animate="center"
-            exit="exit"
-            transition={{ duration: reduceMotion ? 0 : 0.2, ease: "easeInOut" }}
-          >
-            <div className="flex h-12 w-full shrink-0 items-center justify-center">
-              <a
-                href={slide.website}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={`Visit ${slide.name} (opens in a new tab)`}
-                title={`Visit ${slide.name}`}
-                className="inline-flex h-12 items-center justify-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300"
+    <div className="relative mx-auto mt-5 mb-1 w-[calc(100%-2rem)] max-w-[280px] xl:absolute xl:left-[3%] xl:top-1/2 xl:z-20 xl:m-0 xl:w-[18%] xl:max-w-[248px] xl:-translate-y-1/2">
+      <section
+        aria-label="Career Highlights"
+        aria-roledescription="carousel"
+        className="relative rounded-xl border border-violet-400/35 bg-[#100d1b]/80 px-3 pt-3 pb-2.5 text-center text-white shadow-[0_0_16px_rgba(139,92,246,0.13)] backdrop-blur-md"
+        onMouseEnter={() => setHovered(true)}
+        onMouseLeave={() => setHovered(false)}
+        onFocusCapture={() => setFocused(true)}
+        onBlurCapture={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false);
+        }}
+      >
+        <h2 className="font-heading text-[11px] font-medium uppercase tracking-[0.16em] text-violet-200">Career Highlights</h2>
+        <div className="relative mt-2 h-[130px] overflow-hidden" aria-live={autoplay ? "off" : "polite"} aria-atomic="true">
+          <AnimatePresence initial={false} mode="wait" custom={direction}>
+            <motion.div
+              key={slide.name}
+              role="group"
+              aria-roledescription="slide"
+              aria-label={`${active + 1} of ${slides.length}: ${slide.name}`}
+              className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 px-1"
+              custom={direction}
+              variants={{
+                enter: (dir: number) => ({ opacity: 0, x: reduceMotion ? 0 : dir * 16 }),
+                center: { opacity: 1, x: 0 },
+                exit: (dir: number) => ({ opacity: 0, x: reduceMotion ? 0 : -dir * 16 }),
+              }}
+              initial="enter"
+              animate="center"
+              exit="exit"
+              transition={{ duration: reduceMotion ? 0 : 0.2, ease: "easeInOut" }}
+            >
+              <div className="flex h-12 w-full shrink-0 items-center justify-center">
+                <a
+                  href={slide.website}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`Visit ${slide.name} (opens in a new tab)`}
+                  title={`Visit ${slide.name}`}
+                  className="inline-flex h-12 items-center justify-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300"
+                >
+                  <img
+                    src={slide.image}
+                    alt={slide.name}
+                    decoding="async"
+                    className={slide.logoStyle === "award" ? "max-h-12 w-auto max-w-[120px] object-contain" : slide.logoStyle === "timeline" ? "h-12 w-12 rounded-md bg-white object-contain" : "h-10 w-10 object-contain"}
+                  />
+                </a>
+              </div>
+              <h3 className="font-heading text-sm font-semibold leading-tight text-white">{slide.title}</h3>
+              <p className="font-body text-[11px] leading-snug text-white/70">{slide.subtitle}</p>
+            </motion.div>
+          </AnimatePresence>
+        </div>
+        <div className="flex items-center justify-center gap-0.5">
+          <button type="button" className={controlClass} aria-label="Previous career highlight" onClick={() => goTo(active - 1, -1)}>
+            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+          </button>
+          <div className="flex min-w-0 flex-1 max-w-[200px] items-center justify-center">
+            {slides.map((item, index) => (
+              <button
+                key={item.name}
+                type="button"
+                aria-label={`Show ${item.name} highlight`}
+                aria-current={active === index ? "true" : undefined}
+                onClick={() => goTo(index, index >= active ? 1 : -1)}
+                className="flex h-8 min-w-0 flex-1 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300"
               >
-                <img
-                  src={slide.image}
-                  alt={slide.name}
-                  decoding="async"
-                  className={slide.logoStyle === "award" ? "max-h-12 w-auto max-w-[120px] object-contain" : slide.logoStyle === "timeline" ? "h-12 w-12 rounded-md bg-white object-contain" : "h-10 w-10 object-contain"}
-                />
-              </a>
-            </div>
-            <h3 className="font-heading text-sm font-semibold leading-tight text-white">{slide.title}</h3>
-            <p className="font-body text-[11px] leading-snug text-white/70">{slide.subtitle}</p>
-          </motion.div>
+                <span className={`h-1.5 max-w-full rounded-full transition-colors motion-reduce:transition-none ${active === index ? "w-2.5 bg-violet-300" : "w-1.5 bg-white/35 hover:bg-white/70"}`} />
+              </button>
+            ))}
+          </div>
+          <button type="button" className={controlClass} aria-label="Next career highlight" onClick={() => goTo(active + 1, 1)}>
+            <ChevronRight className="h-4 w-4" aria-hidden="true" />
+          </button>
+          {!reduceMotion && (
+            <button type="button" className={controlClass} aria-label={paused ? "Resume automatic highlights" : "Pause automatic highlights"} title={paused ? "Resume slideshow" : "Pause slideshow"} onClick={() => setPaused((value) => !value)}>
+              {paused ? <Play className="h-3.5 w-3.5" aria-hidden="true" /> : <Pause className="h-3.5 w-3.5" aria-hidden="true" />}
+            </button>
+          )}
+        </div>
+      </section>
+      {/* Separate milestone toast: aligned beneath the carousel on desktop. */}
+      <div className="pointer-events-none fixed inset-x-0 bottom-16 z-50 flex justify-center xl:absolute xl:bottom-auto xl:top-full xl:mt-5" aria-live="polite" aria-atomic="true">
+        <AnimatePresence>
+          {showMilestone && (
+            <motion.a
+              key="linkedin-milestone"
+              href={linkedInHighlight.website}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="New achievement: 7,000+ LinkedIn followers. Visit LinkedIn profile (opens in a new tab)"
+              initial={{ opacity: 0, x: reduceMotion ? 0 : -40 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: reduceMotion ? 0 : -40 }}
+              transition={{ duration: reduceMotion ? 0 : 0.35, ease: "easeInOut" }}
+              className="pointer-events-auto flex w-[calc(100%-2rem)] max-w-[280px] items-center gap-2.5 rounded-lg border border-violet-400/45 bg-[#100d1b]/95 px-3 py-3 text-left text-white shadow-[0_0_16px_rgba(139,92,246,0.20)] backdrop-blur-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300 xl:w-full"
+            >
+              <img src={linkedInHighlight.image} alt="" className="h-8 w-8 shrink-0 object-contain" />
+              <span className="min-w-0">
+                <span className="block font-heading text-[10px] font-medium uppercase tracking-[0.12em] text-violet-200">New Achievement</span>
+                <span className="mt-0.5 block font-heading text-xs font-semibold leading-tight">7,000+ LinkedIn Followers</span>
+              </span>
+            </motion.a>
+          )}
         </AnimatePresence>
       </div>
-      <div className="flex items-center justify-center gap-0.5">
-        <button type="button" className={controlClass} aria-label="Previous career highlight" onClick={() => goTo(active - 1, -1)}>
-          <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-        </button>
-        <div className="flex min-w-0 flex-1 max-w-[200px] items-center justify-center">
-          {slides.map((item, index) => (
-            <button
-              key={item.name}
-              type="button"
-              aria-label={`Show ${item.name} highlight`}
-              aria-current={active === index ? "true" : undefined}
-              onClick={() => goTo(index, index >= active ? 1 : -1)}
-              className="flex h-8 min-w-0 flex-1 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300"
-            >
-              <span className={`h-1.5 max-w-full rounded-full transition-colors motion-reduce:transition-none ${active === index ? "w-2.5 bg-violet-300" : "w-1.5 bg-white/35 hover:bg-white/70"}`} />
-            </button>
-          ))}
-        </div>
-        <button type="button" className={controlClass} aria-label="Next career highlight" onClick={() => goTo(active + 1, 1)}>
-          <ChevronRight className="h-4 w-4" aria-hidden="true" />
-        </button>
-        {!reduceMotion && (
-          <button type="button" className={controlClass} aria-label={paused ? "Resume automatic highlights" : "Pause automatic highlights"} title={paused ? "Resume slideshow" : "Pause slideshow"} onClick={() => setPaused((value) => !value)}>
-            {paused ? <Play className="h-3.5 w-3.5" aria-hidden="true" /> : <Pause className="h-3.5 w-3.5" aria-hidden="true" />}
-          </button>
-        )}
-      </div>
-    </section>
+    </div>
   );
 };
 
