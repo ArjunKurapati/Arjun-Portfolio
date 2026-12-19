@@ -3,11 +3,16 @@ import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import { useEffect, useState } from "react";
 
 const slides = [
-  { name: "Steam", image: "/images/career-steam.svg", title: "2 Games on Steam", subtitle: "Professional & Team Projects" },
-  { name: "itch.io", image: "/images/career-itch.svg", title: "4 Games on itch.io", subtitle: "Collaborative Game Projects" },
-  { name: "Future Game Awards", image: "/images/echoes-stella-nomination.webp", title: "Best Animation Nominee", subtitle: "Echoes of Stella" },
-  { name: "Silkroad Studios", image: "/images/silkroad%20studios%20timeline%20logo.jpg", title: "6 Months of Studio Experience", subtitle: "Level Design Internship" },
-  { name: "Unreal Engine", image: "/images/career-unreal.svg", title: "Unreal Engine 5", subtitle: "Level Design & Technical Implementation" },
+  { name: "Steam", image: "/images/career-steam.svg", title: "2 Games on Steam", subtitle: "Professional & Team Projects", website: "https://store.steampowered.com/", logoStyle: "brand" },
+  { name: "itch.io", image: "/images/career-itch.svg", title: "4 Games on itch.io", subtitle: "Collaborative Game Projects", website: "https://itch.io/", logoStyle: "brand" },
+  { name: "Mortalis Game", image: "data:image/webp;base64,UklGRjIEAABXRUJQVlA4ICYEAACQFQCdASpaAFoAPm00lUgkIyIhI5QLgIANiWkAE9hfdefY8b+xeUOe3/l96gd6OwpvWVyvfu6l+Br+U/2/8xOZFoAfx7+c/7P7kvji/yfuZ9u/0T/w/8J8Cn6uf7HsYehX+wBZxwzSUehU4rGXFeXhDO7Cc/wutKTnPSjnKRJj2rOgwus+stR6fqpsk7KgvFYhWO/CLh4t2Ih/F/zmVZp9LOAgN40p0RUriOpL3ONfERHFxaPAAP78qABWeS5Nlbe9/IN4uhP5rAAh6UbZLGdxK5ha8vL+VkPr1CWFn8/mERWFVv8tZP6m5MLW5J5AyZSFO2s/Lpx//Q7f6m3OCJYdozGSPhw9XT7oxeR3E7l1tvq7ao3BZEYsYP/oWdWkiPkeS2wnZrATjwsgsIKhjt6q7V+9ocJx+0DH0XPLKT7yGxb7LOFY7u1MA5oSI/ShXYT8NcYXtEt1sfoBefjeXKdTmr2SaEwihoNj8HBaPzsbqua0VNEYHCRITJzzpY4LpgZJyL3FsUaYX1uJzOOwc0tdRS57jJ0Cn9Ian4ytfYo3U+qmik6LVCpadbv/0ECHFHBd0T4y1p+S5lh+NIgLnITVL/wzYbTHgiYtkGTuuViJ90Hy5qAS2niDXV21hh7YlhCJrfgFj5v6OzUjgM60osD9yXdMzNBaYUofQ3UqxNv3W17ObskINQfIuNlH4YWxbspLdExNj7HIYwFM1nFqnD/5PntzEAgL0UXeX/p7pOXom1NU5+NJRoM2yZRyt06dr/HDoClMyrs1c7M1lyG4GlQq6zdPh2jQiONXexft5jcgqk0nnMkEbt/wyizCNtpLqMooBD+6iYKdgazDxfivLAG/bYlWXtJ5AC74b0NVSrNXA5F+35dW5PGGznPwUIvI7r+rKUegyifv21gG16jOEHcl71bl3m2PJToT/J5FQsJj9p+PJwVi2+Sr+n/zH3g9HSfzBrGNTxK3SFGWwWJF++DAeZx8lU/i8ZxehDCG+v7sqaPYvNlKXIuuyvUw7NPE5brBsrwTCx/3AxL1eWgH3+BC8XKTq8hozmduSQ1z7JPXngEcPbzsdWRliDwJ0Hx8F6EzNuY0r/nvBxo/ueMDYD/Zf+V8p0CKcwQ5271ixv8GVuFuRznApiqcXkvcbyZBY0xT4bTWtGtqBjyY2ajDR4opBIWDbQO2q0KGqNDjKMNc33DXgUW1trG0RHGzohdE9xwYDnDf1k21dYNX1T2T09IucCtXPMWBRxzd4Z0t/Mav5ebf8SSYf1yB/8hlH/5KseRjNPBAl6hRLlw8l+Fg8bn+c8yN3NhsZK7EDogGbjQz7nvYWC1BdX4FA1HLllvniGgwbOe3938aOxnn/3O968FXylPQq8MzD3xJ0X9XvhS+JhDSTBLyFSgg3Qdx4oVblJXbOAAAAAA=", title: "Level Designer", subtitle: "Currently at Mortalis Game", website: "https://mortalisgame.com/", logoStyle: "timeline" },
+  { name: "Silkroad Studios", image: "/images/silkroad%20studios%20timeline%20logo.jpg", title: "6 Months of Studio Experience", subtitle: "Level Design Internship at Silkroad Studios", website: "https://silkroadstudios.net/", logoStyle: "timeline" },
+  { name: "Future Game Awards", image: "/images/echoes-stella-nomination.webp", title: "Best Animation Nominee", subtitle: "Echoes of Stella", website: "https://futuregames.se/pl/", logoStyle: "award" },
+  { name: "Futuregames", image: "/images/futruegames%20timeline%20logo.jpg", title: "Game Design (2024–2026)", subtitle: "Futuregames, Warsaw, Poland", website: "https://futuregames.se/pl/", logoStyle: "timeline" },
+  { name: "Polycrab", image: "/images/polycrab%20timeline%20logo.jpg", title: "6 Months of 3D Art Experience", subtitle: "Polycrab", website: "https://www.polycrab.com/", logoStyle: "timeline" },
+  { name: "JNAFAU", image: "/images/jawaharlal%20nehru%20architecture%20finearts%20timeline%20logo.png", title: "Bachelor's Degree (2020–2023)", subtitle: "3D Art, Animation & VFX at JNAFAU", website: "https://jnafau.ac.in/", logoStyle: "timeline" },
+  { name: "LinkedIn", image: "https://upload.wikimedia.org/wikipedia/commons/8/81/LinkedIn_icon.svg", title: "7,000+ LinkedIn Followers", subtitle: "Growing Professional Network", website: "https://www.linkedin.com/in/arjun-kurapati-469711277", logoStyle: "brand" },
+  { name: "Unreal Engine", image: "/images/career-unreal.svg", title: "Unreal Engine 5", subtitle: "Level Design & Technical Implementation", website: "https://www.unrealengine.com/", logoStyle: "brand" },
 ];
 
 const controlClass = "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white/75 transition-colors hover:bg-violet-400/15 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300 motion-reduce:transition-none";
@@ -91,12 +96,21 @@ const CareerHighlights = ({ isLoading }: { isLoading: boolean }) => {
             transition={{ duration: reduceMotion ? 0 : 0.2, ease: "easeInOut" }}
           >
             <div className="flex h-12 w-full shrink-0 items-center justify-center">
-              <img
-                src={slide.image}
-                alt={slide.name}
-                decoding="async"
-                className={slide.name === "Future Game Awards" ? "max-h-12 w-auto max-w-[120px] object-contain" : slide.name === "Silkroad Studios" ? "h-12 w-12 rounded-md bg-white object-contain" : "h-10 w-10 object-contain"}
-              />
+              <a
+                href={slide.website}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Visit ${slide.name} (opens in a new tab)`}
+                title={`Visit ${slide.name}`}
+                className="inline-flex h-12 items-center justify-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300"
+              >
+                <img
+                  src={slide.image}
+                  alt={slide.name}
+                  decoding="async"
+                  className={slide.logoStyle === "award" ? "max-h-12 w-auto max-w-[120px] object-contain" : slide.logoStyle === "timeline" ? "h-12 w-12 rounded-md bg-white object-contain" : "h-10 w-10 object-contain"}
+                />
+              </a>
             </div>
             <h3 className="font-heading text-sm font-semibold leading-tight text-white">{slide.title}</h3>
             <p className="font-body text-[11px] leading-snug text-white/70">{slide.subtitle}</p>
@@ -107,7 +121,7 @@ const CareerHighlights = ({ isLoading }: { isLoading: boolean }) => {
         <button type="button" className={controlClass} aria-label="Previous career highlight" onClick={() => goTo(active - 1, -1)}>
           <ChevronLeft className="h-4 w-4" aria-hidden="true" />
         </button>
-        <div className="flex items-center justify-center">
+        <div className="flex min-w-0 flex-1 max-w-[200px] items-center justify-center">
           {slides.map((item, index) => (
             <button
               key={item.name}
@@ -115,9 +129,9 @@ const CareerHighlights = ({ isLoading }: { isLoading: boolean }) => {
               aria-label={`Show ${item.name} highlight`}
               aria-current={active === index ? "true" : undefined}
               onClick={() => goTo(index, index >= active ? 1 : -1)}
-              className="flex h-8 w-5 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300"
+              className="flex h-8 min-w-0 flex-1 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300"
             >
-              <span className={`h-1.5 rounded-full transition-colors motion-reduce:transition-none ${active === index ? "w-2.5 bg-violet-300" : "w-1.5 bg-white/35 hover:bg-white/70"}`} />
+              <span className={`h-1.5 max-w-full rounded-full transition-colors motion-reduce:transition-none ${active === index ? "w-2.5 bg-violet-300" : "w-1.5 bg-white/35 hover:bg-white/70"}`} />
             </button>
           ))}
         </div>
