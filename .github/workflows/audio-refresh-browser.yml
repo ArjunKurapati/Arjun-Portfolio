@@ -1,0 +1,99 @@
+name: Audio refresh browser regression
+on:
+  push:
+    branches: [test/audio-refresh-chromium]
+permissions:
+  contents: read
+jobs:
+  playback:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npm run build
+      - run: pip install playwright && python -m playwright install --with-deps chromium
+      - run: |
+          npm run preview -- --host 127.0.0.1 > /tmp/portfolio-server.log 2>&1 &
+          cat > /tmp/refresh.py <<'PY'
+          from playwright.sync_api import sync_playwright
+          import math, time
+          instrument = """(() => {
+            const items = [];
+            const Original = window.Audio;
+            window.Audio = function(...args) {
+              const audio = new Original(...args);
+              items.push({audio});
+              return audio;
+            };
+            window.Audio.prototype = Original.prototype;
+            const create = AudioContext.prototype.createMediaElementSource;
+            AudioContext.prototype.createMediaElementSource = function(audio) {
+              const source = create.call(this,audio);
+              const entry = items.find(x=>x.audio===audio);
+              if (entry) {
+                entry.context = this;
+                const connect = source.connect;
+                source.connect = function(node,...args) {
+                  if (node instanceof GainNode) {
+                    entry.gain = node;
+                    entry.analyser = entry.context.createAnalyser();
+                    node.connect(entry.analyser);
+                  }
+                  return connect.call(this,node,...args);
+                };
+              }
+              return source;
+            };
+            window.soundState = () => items.filter(x=>x.audio.src.includes('/music/')).map(x=>{
+              const data = new Float32Array(x.analyser?.fftSize || 2048);
+              x.analyser?.getFloatTimeDomainData(data);
+              return {src:x.audio.src, muted:x.audio.muted, paused:x.audio.paused, volume:x.audio.volume, gain:x.gain?.gain.value, time:x.audio.currentTime, context:x.context?.state, rms:Math.sqrt(data.reduce((s,v)=>s+v*v,0)/data.length)};
+            });
+          })()"""
+          home = 'http://127.0.0.1:4173/'
+          def state(page):
+              return page.evaluate('soundState().filter(s=>s.src.includes("homepage-background-music.mp3"))')
+          def verify(page, label):
+              page.wait_for_function('soundState().some(s=>s.src.includes("homepage-background-music.mp3") && !s.paused && !s.muted && s.context==="running" && Math.abs(s.gain-.01265)<.000001 && s.rms>.0000001)', timeout=30000)
+              a=state(page)
+              page.wait_for_timeout(300)
+              b=state(page)
+              assert len(b)==1 and b[0]['time']>a[0]['time'] and b[0]['volume']>0, (a,b)
+              assert page.locator('[data-home-music-toggle]').get_attribute('aria-pressed')=='true', b
+              print(label, b, flush=True)
+          time.sleep(3)
+          with sync_playwright() as p:
+              for mode in ['no-user-gesture-required','user-gesture-required']:
+                  browser=p.chromium.launch(args=['--autoplay-policy='+mode])
+                  page=browser.new_page(viewport={'width':1440,'height':900})
+                  page.add_init_script(instrument)
+                  page.goto(home,wait_until='domcontentloaded')
+                  page.locator('[data-home-music-toggle]').wait_for(timeout=30000)
+                  if mode=='user-gesture-required': page.mouse.click(740,240)
+                  verify(page,mode+' first visit')
+                  for i in range(1,6):
+                      page.reload(wait_until='domcontentloaded')
+                      if mode=='user-gesture-required':
+                          if i%2: page.mouse.click(740,240)
+                          else:
+                              page.locator('[data-home-music-toggle]').wait_for(timeout=30000)
+                              print('before gesture',state(page),flush=True)
+                              page.keyboard.press('Tab')
+                      verify(page,mode+' refresh '+str(i))
+                  page.locator('[data-home-music-toggle]').click()
+                  page.reload(wait_until='domcontentloaded')
+                  page.locator('[data-home-music-toggle]').wait_for(timeout=30000)
+                  page.mouse.click(740,240)
+                  page.wait_for_timeout(1000)
+                  assert page.locator('[data-home-music-toggle]').get_attribute('aria-pressed')=='false'
+                  assert not any(not s['paused'] and s['gain'] and s['gain']>0 for s in state(page))
+                  print('explicit mute persisted',state(page),flush=True)
+                  page.locator('[data-home-music-toggle]').click()
+                  verify(page,'manual enable')
+                  browser.close()
+          PY
+          python /tmp/refresh.py
