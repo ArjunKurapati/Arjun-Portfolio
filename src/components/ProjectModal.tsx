@@ -92,18 +92,11 @@ const ProjectModal = ({ project, onClose }: ProjectModalProps) => {
                 onClick={music.toggle}
                 aria-label={musicEnabled ? "Mute background music" : "Enable background music"}
                 aria-pressed={musicEnabled}
-                aria-describedby={music.awaitingInteraction ? "project-music-status" : undefined}
-                title={music.awaitingInteraction ? "Sound enabled; interact with the page to play music" : music.suspended ? "Music paused during gameplay audio; click to mute" : musicEnabled ? "Mute background music" : "Enable background music"}
+                title={music.suspended ? "Music paused during gameplay audio; click to mute" : musicEnabled ? "Mute background music" : "Enable background music"}
                 className="fixed bottom-5 right-5 z-[65] inline-flex h-11 w-11 items-center justify-center rounded-full border border-primary/60 bg-background/95 text-primary shadow-[0_0_15px_hsla(262,83%,58%,0.25)] backdrop-blur-sm cursor-pointer transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-reduce:transition-none"
               >
                 {musicEnabled ? <Volume2 className="h-5 w-5" aria-hidden="true" /> : <VolumeX className="h-5 w-5" aria-hidden="true" />}
               </button>
-            )}
-
-            {hasMusic && music.awaitingInteraction && (
-              <span id="project-music-status" role="status" className="pointer-events-none fixed bottom-[4.25rem] right-5 z-[65] rounded-md border border-primary/40 bg-background/95 px-2 py-1 text-xs text-foreground shadow-sm">
-                Interact to play music
-              </span>
             )}
 
             {/* Hero Cover Section - Only for Echoes of Stella */}
