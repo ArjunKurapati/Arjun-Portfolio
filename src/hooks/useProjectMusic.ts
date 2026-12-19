@@ -9,6 +9,13 @@ const MUSIC_URLS: Record<string, string> = {
   "just-my-duck": "/music/just%20My%20Duck.mp3",
 };
 const CROSSFADE_MS = 2000;
+const MUTE_KEY = "portfolio-soundtrack-muted";
+const readMute = () => {
+  try { return sessionStorage.getItem(MUTE_KEY) === "true"; } catch { return false; }
+};
+const saveMute = (value: boolean) => {
+  try { sessionStorage.setItem(MUTE_KEY, String(value)); } catch { /* storage may be restricted */ }
+};
 const VIDEO_EVENTS = ["play", "playing", "pause", "ended", "volumechange", "emptied", "loadedmetadata"];
 const targetVolume = (id: string) => id === HOME ? 0.01265 : 0.25;
 
@@ -44,7 +51,7 @@ let snapshot: MusicSnapshot = { route: null, playing: false, suspended: false, m
 let route: string | null = null;
 let loading = true;
 let mounted = false;
-let muted = false;
+let muted = readMute();
 let blurred = false;
 let externalStopped = false;
 let frame = 0;
@@ -87,6 +94,9 @@ const useMusicSnapshot = () => useSyncExternalStore(subscribe, getSnapshot, getS
 const desired = () => mounted && !muted && !blurred && !document.hidden &&
   !externalStopped && !videoBlocked() && !(route === HOME && loading) &&
   route && MUSIC_URLS[route] ? route : null;
+
+const audible = (track: Track) => track.ready && !track.audio.paused &&
+  (!track.gain || context?.state === "running");
 
 const setLevel = (track: Track, level: number) => {
   track.level = Math.max(0, Math.min(targetVolume(track.id), level));
@@ -166,6 +176,11 @@ const getTrack = (id: string): Track => {
   try {
     if (context === undefined) {
       context = typeof AudioContext === "undefined" ? null : new AudioContext();
+      context?.addEventListener("statechange", () => {
+        if (!mounted) return;
+        if (context?.state === "running" && !(route === HOME && loading)) reconcile();
+        else publish();
+      });
     }
     if (context) {
       const node = context.createGain();
@@ -201,30 +216,41 @@ const resumeContext = () => {
   // harmless and another trusted gesture can retry.
   const current = context;
   void current.resume().then(() => {
-    if (mounted && context === current) reconcile();
+    if (mounted && context === current && !(route === HOME && loading)) reconcile();
   }).catch(() => {});
 };
 
-const startTrack = (track: Track) => {
-  if (track.failed || track.pending || (track.ready && !track.audio.paused)) return;
+const startTrack = (track: Track, trustedRetry = false) => {
+  if (track.failed || (track.pending && !trustedRetry) || (track.ready && !track.audio.paused)) return;
   const generation = ++track.generation;
+  const previousTime = track.audio.currentTime;
   track.pending = true;
   setLevel(track, 0);
   void track.audio.play().then(() => {
     if (generation !== track.generation) return;
     track.pending = false;
     if (desired() !== track.id) {
+      // A gesture during the intro unlocks this element at zero gain.
+      // Stop the priming playback without advancing the homepage position.
       pauseTrack(track, track.id !== route);
-      return;
-    }
-    if (track.gain && context?.state !== "running") {
-      // Do not advance a silent soundtrack while Web Audio is blocked.
-      pauseTrack(track);
-      publish();
+      if (track.id === HOME && route === HOME && loading) {
+        try { track.audio.currentTime = previousTime; } catch { /* metadata not available */ }
+      }
       return;
     }
     track.ready = true;
-    fadeTo(track.id);
+    if (audible(track)) {
+      fadeTo(track.id);
+    } else {
+      // Media.play() and AudioContext.resume() may resolve in either order.
+      // Do not cancel a valid play request while the context is unlocking.
+      window.setTimeout(() => {
+        if (generation !== track.generation || audible(track)) return;
+        pauseTrack(track);
+        try { track.audio.currentTime = previousTime; } catch { /* metadata not available */ }
+        publish();
+      }, 1200);
+    }
     publish();
   }).catch(() => {
     if (generation !== track.generation) return;
@@ -234,7 +260,7 @@ const startTrack = (track: Track) => {
   });
 };
 
-const reconcile = () => {
+const reconcile = (trustedRetry = false) => {
   if (!mounted) return;
   // Visibility, explicit mute, and audible gameplay take priority immediately.
   if (muted || blurred || document.hidden || externalStopped || videoBlocked()) {
@@ -250,11 +276,15 @@ const reconcile = () => {
   const track = next ? getTrack(next) : null;
   if (track) {
     resumeContext();
-    startTrack(track);
+    if (trustedRetry && track.failed) {
+      track.failed = false;
+      track.audio.load();
+    }
+    startTrack(track, trustedRetry);
   }
   // Fade out even if the new track has not buffered or autoplay is blocked.
   // Its play promise will retarget the same mixer once playback is ready.
-  fadeTo(track?.ready ? track.id : null);
+  fadeTo(track && audible(track) ? track.id : null);
   publish();
 };
 
@@ -277,7 +307,8 @@ const toggleMusic = () => {
       track.audio.load();
     }
   }
-  reconcile();
+  saveMute(muted);
+  reconcile(true);
 };
 
 const mountMixer = (isLoading: boolean) => {
@@ -290,11 +321,41 @@ const mountMixer = (isLoading: boolean) => {
   const open = (event: Event) => selectRoute((event as CustomEvent<{ projectId: string }>).detail.projectId);
   const close = () => selectRoute(HOME);
   const pop = () => selectRoute(routeFromLocation());
-  const visibility = () => reconcile();
+  const visibility = () => {
+    if (!document.hidden && document.hasFocus()) blurred = false;
+    reconcile();
+  };
   const blur = () => { blurred = true; silence(); };
   const focus = () => { blurred = false; reconcile(); };
   const hide = () => { blurred = true; silence(); };
   const show = () => { blurred = false; reconcile(); };
+  let lastGesture = -Infinity;
+  const unlock = (event: Event) => {
+    if (!event.isTrusted || muted || document.hidden) return;
+    if (event.target instanceof Element &&
+        event.target.closest("[data-project-music-toggle], [data-home-music-toggle]")) return;
+    if (event instanceof KeyboardEvent && (event.repeat || event.key === "Escape")) return;
+    if (event instanceof MouseEvent && event.button !== 0) return;
+    // Pointer-up/touch-end and their following click can represent one gesture.
+    const now = performance.now();
+    if (now - lastGesture < 80) return;
+    lastGesture = now;
+    blurred = false;
+    if (route === HOME && loading) {
+      // Unlock both Web Audio and the reusable media element in the original
+      // trusted gesture, even if the intro has not completed yet.
+      const track = getTrack(HOME);
+      resumeContext();
+      if (track.failed) {
+        track.failed = false;
+        track.audio.load();
+      }
+      startTrack(track, true);
+      return;
+    }
+    const track = route ? tracks.get(route) : undefined;
+    if (!track || !audible(track)) reconcile(true);
+  };
   const click = (event: MouseEvent) => {
     if (!(event.target instanceof Element)) return;
     if (event.target.closest("[data-project-music-toggle], [data-home-music-toggle]")) return;
@@ -308,18 +369,7 @@ const mountMixer = (isLoading: boolean) => {
         return;
       }
     }
-    if (event.isTrusted && event.type === "click" && event.button === 0) {
-      // Only retry when needed; an ordinary click must not restart an active fade.
-      const track = route ? tracks.get(route) : undefined;
-      if (!track?.ready) reconcile();
-    }
-  };
-  const key = (event: KeyboardEvent) => {
-    if (!event.isTrusted || event.repeat || event.key === "Escape" || event.key === "Tab") return;
-    if (event.target instanceof Element &&
-        event.target.closest("a, button, input, textarea, select, [contenteditable], [role=button]")) return;
-    const track = route ? tracks.get(route) : undefined;
-    if (!track?.ready) reconcile();
+    if (event.type === "click") unlock(event);
   };
 
   window.addEventListener("openProject", open);
@@ -332,7 +382,9 @@ const mountMixer = (isLoading: boolean) => {
   document.addEventListener("visibilitychange", visibility);
   document.addEventListener("click", click, true);
   document.addEventListener("auxclick", click, true);
-  document.addEventListener("keydown", key, true);
+  document.addEventListener("pointerup", unlock, true);
+  document.addEventListener("touchend", unlock, true);
+  document.addEventListener("keydown", unlock, true);
   reconcile();
   return () => {
     mounted = false;
@@ -347,7 +399,9 @@ const mountMixer = (isLoading: boolean) => {
     document.removeEventListener("visibilitychange", visibility);
     document.removeEventListener("click", click, true);
     document.removeEventListener("auxclick", click, true);
-    document.removeEventListener("keydown", key, true);
+    document.removeEventListener("pointerup", unlock, true);
+    document.removeEventListener("touchend", unlock, true);
+    document.removeEventListener("keydown", unlock, true);
   };
 };
 
