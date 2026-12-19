@@ -17,6 +17,10 @@ const slides = [
   { name: "Unreal Engine", image: "/images/career-unreal.svg", title: "Unreal Engine 5", subtitle: "Level Design & Technical Implementation", website: "https://www.unrealengine.com/", logoStyle: "brand" },
 ];
 
+const MILESTONE_ENTER_MS = 800;
+const MILESTONE_HOLD_MS = 5000;
+const MILESTONE_EXIT_MS = 600;
+
 const controlClass = "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white/75 transition-colors hover:bg-violet-400/15 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300 motion-reduce:transition-none";
 
 // Original, soft four-note achievement chime; no external audio assets.
@@ -65,6 +69,9 @@ const CareerHighlights = ({ isLoading }: { isLoading: boolean }) => {
   const reduceMotion = useReducedMotion();
   const [showMilestone, setShowMilestone] = useState(false);
   const milestoneShown = useRef(false);
+  const milestoneTrack = useRef<HTMLDivElement>(null);
+  const [milestoneOffscreenX, setMilestoneOffscreenX] = useState(() => -window.innerWidth);
+  const milestoneSoundDeadline = useRef(0);
   const milestoneAudio = useRef<AudioContext | null>(null);
   const milestoneVisible = useRef(false);
   const milestoneSoundPlayed = useRef(false);
@@ -81,7 +88,7 @@ const CareerHighlights = ({ isLoading }: { isLoading: boolean }) => {
       const context = milestoneAudio.current;
       const playIfVisible = () => {
         if (context.state !== "running" || !milestoneVisible.current || milestoneSoundPlayed.current ||
-            document.hidden || window.location.pathname !== "/") return;
+            performance.now() > milestoneSoundDeadline.current || document.hidden || window.location.pathname !== "/") return;
         milestoneSoundPlayed.current = true;
         playAchievementChime(context);
       };
@@ -116,7 +123,11 @@ const CareerHighlights = ({ isLoading }: { isLoading: boolean }) => {
   // Play only while the achievement is visible; never replay a blocked sound later.
   useEffect(() => {
     milestoneVisible.current = showMilestone;
-    if (showMilestone) tryMilestoneSound();
+    if (showMilestone) {
+      // A short allowance for audio initialization keeps the chime tied to entry.
+      milestoneSoundDeadline.current = performance.now() + 200;
+      tryMilestoneSound();
+    }
     return () => {
       milestoneVisible.current = false;
       if (showMilestone) closeMilestoneAudio();
@@ -141,6 +152,21 @@ const CareerHighlights = ({ isLoading }: { isLoading: boolean }) => {
     };
   }, []);
 
+  // Measure the destination's right edge so the entire card (and shadow)
+  // starts and ends beyond the viewport, at any desktop or mobile width.
+  useEffect(() => {
+    const measure = () => {
+      const bounds = milestoneTrack.current?.getBoundingClientRect();
+      if (!bounds || bounds.width <= 0) return;
+      const cardWidth = Math.min(bounds.width, 280);
+      const rightEdge = bounds.left + (bounds.width + cardWidth) / 2;
+      setMilestoneOffscreenX(-Math.ceil(Math.max(0, rightEdge) + 32));
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, []);
+
   // Reveal the milestone once per homepage visit, after the intro has finished.
   useEffect(() => {
     if (isLoading || hidden || projectOpen) {
@@ -153,7 +179,8 @@ const CareerHighlights = ({ isLoading }: { isLoading: boolean }) => {
     const showTimer = window.setTimeout(() => {
       milestoneShown.current = true;
       setShowMilestone(true);
-      hideTimer = window.setTimeout(() => setShowMilestone(false), 5000);
+      const entranceDuration = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : MILESTONE_ENTER_MS;
+      hideTimer = window.setTimeout(() => setShowMilestone(false), entranceDuration + MILESTONE_HOLD_MS);
     }, 2000);
 
     return () => {
@@ -265,7 +292,7 @@ const CareerHighlights = ({ isLoading }: { isLoading: boolean }) => {
         </div>
       </section>
       {/* Separate milestone toast: aligned beneath the carousel on desktop. */}
-      <div className="pointer-events-none fixed inset-x-0 bottom-16 z-50 flex justify-center xl:absolute xl:bottom-auto xl:top-full xl:mt-5" aria-live="polite" aria-atomic="true">
+      <div ref={milestoneTrack} className="pointer-events-none fixed inset-x-0 bottom-16 z-50 flex justify-center xl:absolute xl:bottom-auto xl:top-full xl:mt-5" aria-live="polite" aria-atomic="true">
         <AnimatePresence>
           {showMilestone && (
             <motion.a
@@ -274,10 +301,15 @@ const CareerHighlights = ({ isLoading }: { isLoading: boolean }) => {
               target="_blank"
               rel="noopener noreferrer"
               aria-label="New achievement: 7,000+ LinkedIn followers. Visit LinkedIn profile (opens in a new tab)"
-              initial={{ opacity: 0, x: reduceMotion ? 0 : -40 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: reduceMotion ? 0 : -40 }}
-              transition={{ duration: reduceMotion ? 0 : 0.35, ease: "easeInOut" }}
+              initial={{ x: reduceMotion ? 0 : milestoneOffscreenX }}
+              animate={{
+                x: 0,
+                transition: { duration: reduceMotion ? 0 : MILESTONE_ENTER_MS / 1000, ease: [0.16, 1, 0.3, 1] },
+              }}
+              exit={{
+                x: reduceMotion ? 0 : milestoneOffscreenX,
+                transition: { duration: reduceMotion ? 0 : MILESTONE_EXIT_MS / 1000, ease: [0.4, 0, 1, 1] },
+              }}
               className="pointer-events-auto flex w-[calc(100%-2rem)] max-w-[280px] items-center gap-2.5 rounded-lg border border-violet-400/45 bg-[#100d1b]/95 px-3 py-3 text-left text-white shadow-[0_0_16px_rgba(139,92,246,0.20)] backdrop-blur-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300 xl:w-full"
             >
               <img src={linkedInHighlight.image} alt="" className="h-8 w-8 shrink-0 object-contain" />
